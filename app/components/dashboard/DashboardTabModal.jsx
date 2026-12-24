@@ -15,11 +15,15 @@ import {
   Radio, 
   Zap, 
   Server,
-  Sparkles,
   Loader2,
-  Trash2
+  Trash2,
+  Sliders,
+  ChevronDown,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  Maximize2
 } from 'lucide-react';
-import { TAB_ICON_MAP } from './DashboardTabs';
 
 const AVAILABLE_TAB_ICONS = [
   { name: 'LayoutDashboard', label: 'Overview', icon: LayoutDashboard },
@@ -32,8 +36,8 @@ const AVAILABLE_TAB_ICONS = [
   { name: 'ShieldCheck', label: 'Security', icon: ShieldCheck },
   { name: 'HardDrive', label: 'Storage', icon: HardDrive },
   { name: 'Server', label: 'System', icon: Server },
-  { name: 'Zap', label: 'Performance', icon: Zap },
-  { name: 'PieChart', label: 'Distribution', icon: PieChart }
+  { name: 'Zap', label: 'Speed', icon: Zap },
+  { name: 'PieChart', label: 'Charts', icon: PieChart }
 ];
 
 export default function DashboardTabModal({
@@ -47,15 +51,31 @@ export default function DashboardTabModal({
 }) {
   const [name, setName] = useState('');
   const [icon, setIcon] = useState('LayoutDashboard');
+  const [rowAlign, setRowAlign] = useState('start');
+  const [gridGap, setGridGap] = useState('normal');
+  const [direction, setDirection] = useState('auto');
+  const [mobileCols, setMobileCols] = useState(2);
+  const [showLayout, setShowLayout] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    if (!isOpen) return;
     if (initialData) {
       setName(initialData.name || '');
       setIcon(initialData.icon || 'LayoutDashboard');
+      setRowAlign(initialData.rowAlign || 'start');
+      setGridGap(initialData.gridGap || 'normal');
+      setDirection(initialData.direction || 'auto');
+      setMobileCols(initialData.mobileCols || 2);
+      setShowLayout(true);
     } else {
       setName('');
       setIcon('LayoutDashboard');
+      setRowAlign('start');
+      setGridGap('normal');
+      setDirection('auto');
+      setMobileCols(2);
+      setShowLayout(false);
     }
   }, [initialData, isOpen, mode]);
 
@@ -70,7 +90,11 @@ export default function DashboardTabModal({
       await onSave({
         id: initialData?.id,
         name: name.trim(),
-        icon
+        icon,
+        rowAlign,
+        gridGap,
+        direction,
+        mobileCols
       });
       onClose();
     } catch (err) {
@@ -86,7 +110,7 @@ export default function DashboardTabModal({
     <div className="modal-overlay" onClick={onClose}>
       <div
         className="glass-panel modal-dialog"
-        style={{ maxWidth: '460px' }}
+        style={{ maxWidth: '480px' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Sticky Header */}
@@ -108,15 +132,15 @@ export default function DashboardTabModal({
             </div>
             <div style={{ minWidth: 0 }}>
               <h2 style={{ fontSize: '1.08rem', fontWeight: '700', color: 'var(--text-main)' }}>
-                {isRename ? 'Rename Dashboard Tab' : 'Create New Dashboard'}
+                {isRename ? 'Dashboard Settings' : 'Create New Dashboard'}
               </h2>
               <p style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>
-                Organize your widgets into custom views
+                Name, icon, row alignment, spacing & direction
               </p>
             </div>
           </div>
 
-          <button 
+          <button
             type="button"
             onClick={onClose}
             style={{
@@ -149,7 +173,7 @@ export default function DashboardTabModal({
                 className="input-field"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Hotspot Sessions, User Analytics..."
+                placeholder="e.g. التقرير اليومي, Hotspot Sessions..."
                 required
                 autoFocus
               />
@@ -162,7 +186,7 @@ export default function DashboardTabModal({
                 className="tab-icon-grid"
                 style={{
                   background: 'rgba(255, 255, 255, 0.02)',
-                  padding: '10px',
+                  padding: '8px',
                   borderRadius: 'var(--radius-md)',
                   border: '1px solid var(--border-color)'
                 }}
@@ -181,25 +205,162 @@ export default function DashboardTabModal({
                         flexDirection: 'column',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        padding: '8px 4px',
+                        padding: '7px 4px',
                         borderRadius: '8px',
                         border: isSelected ? '1.5px solid var(--accent-cyan)' : '1px solid transparent',
                         background: isSelected ? 'rgba(6, 182, 212, 0.18)' : 'var(--bg-input)',
                         color: isSelected ? 'var(--accent-cyan)' : 'var(--text-muted)',
                         cursor: 'pointer',
-                        gap: '4px',
+                        gap: '3px',
                         minWidth: 0
                       }}
                       title={item.label}
                     >
-                      <ItemIcon style={{ width: '18px', height: '18px' }} />
-                      <span style={{ fontSize: '0.64rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>
+                      <ItemIcon style={{ width: '17px', height: '17px' }} />
+                      <span style={{ fontSize: '0.62rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>
                         {item.label}
                       </span>
                     </button>
                   );
                 })}
               </div>
+            </div>
+
+            {/* Collapsible Dashboard Layout Settings */}
+            <div className={`accordion-section ${showLayout ? 'is-open' : ''}`}>
+              <button
+                type="button"
+                className="accordion-trigger"
+                onClick={() => setShowLayout(prev => !prev)}
+                aria-expanded={showLayout}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Sliders style={{ width: '15px', height: '15px', color: 'var(--accent-purple)' }} />
+                  <span style={{ fontSize: '0.86rem', fontWeight: '700', color: 'var(--text-main)' }}>
+                    Dashboard Layout & Row Alignment
+                  </span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{
+                    fontSize: '0.7rem',
+                    fontWeight: '600',
+                    color: 'var(--text-dim)',
+                    background: 'var(--bg-input)',
+                    border: '1px solid var(--border-color)',
+                    padding: '2px 7px',
+                    borderRadius: '999px'
+                  }}>
+                    {rowAlign} · {gridGap}
+                  </span>
+                  <ChevronDown
+                    style={{
+                      width: '15px',
+                      height: '15px',
+                      color: 'var(--text-muted)',
+                      transform: showLayout ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 0.2s ease'
+                    }}
+                  />
+                </div>
+              </button>
+
+              {showLayout && (
+                <div className="accordion-content">
+                  {/* Partial Row Alignment */}
+                  <div>
+                    <label className="label-text">Row Alignment (Partial / Single Widget Rows)</label>
+                    <div className="form-grid-4">
+                      {[
+                        { key: 'start', label: 'Start', icon: AlignLeft },
+                        { key: 'center', label: 'Center', icon: AlignCenter },
+                        { key: 'end', label: 'End', icon: AlignRight },
+                        { key: 'stretch', label: 'Fill', icon: Maximize2 }
+                      ].map(opt => {
+                        const OptIcon = opt.icon;
+                        return (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            className={`segmented-btn ${rowAlign === opt.key ? 'is-active' : ''}`}
+                            onClick={() => setRowAlign(opt.key)}
+                            style={{ fontSize: '0.74rem', padding: '7px 6px' }}
+                          >
+                            <OptIcon style={{ width: '13px', height: '13px' }} />
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Grid Gap */}
+                  <div>
+                    <label className="label-text">Widget Gap Spacing</label>
+                    <div className="segmented-group">
+                      {[
+                        { key: 'compact', label: 'Compact' },
+                        { key: 'normal', label: 'Normal' },
+                        { key: 'spacious', label: 'Spacious' }
+                      ].map(opt => (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          className={`segmented-btn ${gridGap === opt.key ? 'is-active' : ''}`}
+                          onClick={() => setGridGap(opt.key)}
+                          style={{ fontSize: '0.75rem' }}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Direction & Mobile Columns */}
+                  <div className="form-grid-2">
+                    <div>
+                      <label className="label-text">Tab Direction</label>
+                      <div className="segmented-group">
+                        {[
+                          { key: 'auto', label: 'Auto' },
+                          { key: 'ltr', label: 'LTR' },
+                          { key: 'rtl', label: 'RTL' }
+                        ].map(opt => (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            className={`segmented-btn ${direction === opt.key ? 'is-active' : ''}`}
+                            onClick={() => setDirection(opt.key)}
+                            style={{ fontSize: '0.74rem', padding: '6px 6px' }}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="label-text">Mobile Columns</label>
+                      <div className="segmented-group">
+                        {[
+                          { key: 1, label: '1 Col' },
+                          { key: 2, label: '2 Cols' },
+                          { key: 3, label: '3 Cols' }
+                        ].map(opt => (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            className={`segmented-btn ${Number(mobileCols) === opt.key ? 'is-active' : ''}`}
+                            onClick={() => setMobileCols(opt.key)}
+                            style={{ fontSize: '0.74rem', padding: '6px 6px' }}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -248,7 +409,7 @@ export default function DashboardTabModal({
                     Saving...
                   </>
                 ) : (
-                  isRename ? 'Save Changes' : 'Create Dashboard'
+                  isRename ? 'Save Settings' : 'Create Dashboard'
                 )}
               </button>
             </div>

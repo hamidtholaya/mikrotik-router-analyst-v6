@@ -24,6 +24,8 @@ import DashboardTabModal from '../components/dashboard/DashboardTabModal';
 import ConfirmDeleteTabModal from '../components/dashboard/ConfirmDeleteTabModal';
 import MoveWidgetModal from '../components/dashboard/MoveWidgetModal';
 import { apiFetch } from '../lib/apiClient';
+import { loadUiPreferences, subscribeUiPreferences } from '../lib/ui-preferences';
+import { clearQueryCache } from '../lib/query-queue';
 
 const ACTIVE_DASHBOARD_STORAGE_KEY = 'mikrotik_active_dashboard_id';
 
@@ -52,6 +54,7 @@ export default function DashboardPage() {
   const [dashboards, setDashboards] = useState([]);
   const [activeDashboardId, setActiveDashboardId] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [headerMode, setHeaderMode] = useState('compact');
 
   // Widget Modals
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -75,6 +78,14 @@ export default function DashboardPage() {
   const [syncErr, setSyncErr] = useState(null);
   const [queryRefreshKey, setQueryRefreshKey] = useState(Date.now());
   const [, setTimeTick] = useState(0);
+
+  // Load UI preferences for compact vs full header
+  useEffect(() => {
+    setHeaderMode(loadUiPreferences().dashboardHeaderMode || 'compact');
+    return subscribeUiPreferences((prefs) => {
+      setHeaderMode(prefs.dashboardHeaderMode || 'compact');
+    });
+  }, []);
 
   // Auto-refresh relative time every 15 seconds
   useEffect(() => {
@@ -111,7 +122,8 @@ export default function DashboardPage() {
       if (data.success) {
         setSyncMsg('Database downloaded successfully from router! Refreshing active queries...');
         if (data.activeDb) setActiveDb(data.activeDb);
-        // Force-refresh active queries with the freshly synced database
+        // Clear query cache & force-refresh active queries with the freshly synced database
+        clearQueryCache();
         setQueryRefreshKey(Date.now());
         setTimeout(() => setSyncMsg(null), 4000);
       } else {
@@ -173,13 +185,13 @@ export default function DashboardPage() {
     setIsTabModalOpen(true);
   };
 
-  const handleSaveTab = async ({ id, name, icon }) => {
+  const handleSaveTab = async ({ id, name, icon, rowAlign, gridGap, direction, mobileCols }) => {
     try {
       if (tabModalMode === 'create') {
         const res = await apiFetch('/api/dashboard/config', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'create_dashboard', name, icon })
+          body: JSON.stringify({ action: 'create_dashboard', name, icon, rowAlign, gridGap, direction, mobileCols })
         });
         const data = await res.json();
         if (data.success && data.dashboards) {
@@ -192,7 +204,7 @@ export default function DashboardPage() {
         const res = await apiFetch('/api/dashboard/config', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'rename_dashboard', dashboardId: id, name, icon })
+          body: JSON.stringify({ action: 'rename_dashboard', dashboardId: id, name, icon, rowAlign, gridGap, direction, mobileCols })
         });
         const data = await res.json();
         if (data.success && data.dashboards) {
@@ -374,153 +386,260 @@ export default function DashboardPage() {
 
   const syncTime = formatRelativeTime(activeDb?.lastModified);
 
+  const dashRowAlign = activeDashboard.rowAlign || 'start';
+  const dashJustify = dashRowAlign === 'center' ? 'center' : dashRowAlign === 'end' ? 'flex-end' : 'flex-start';
+  const dashGapOverride = activeDashboard.gridGap === 'compact'
+    ? '8px'
+    : activeDashboard.gridGap === 'spacious'
+      ? '18px'
+      : undefined;
+  const dashDir = activeDashboard.direction && activeDashboard.direction !== 'auto'
+    ? activeDashboard.direction
+    : undefined;
+  const dashMobileCols = activeDashboard.mobileCols || 2;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--section-gap)' }}>
       
-      {/* Dashboard Top Control & Sync Bar */}
-      <div className="glass-panel" style={{ 
-        borderRadius: 'var(--radius-lg)', 
-        padding: '18px 22px', 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'space-between', 
-        flexWrap: 'wrap', 
-        gap: '16px' 
-      }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <h1 style={{ fontSize: '1.45rem', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <LayoutDashboard style={{ color: 'var(--accent-cyan)', width: '24px', height: '24px' }} />
-              Router Dashboard
-            </h1>
-
-            {/* Latest Database Sync Status Badge */}
-            <div 
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '4px 10px',
-                borderRadius: '20px',
-                background: activeDb?.exists ? 'var(--accent-emerald-glow)' : 'rgba(244, 63, 94, 0.12)',
-                border: activeDb?.exists ? '1px solid var(--accent-emerald)' : '1px solid var(--accent-rose)',
-                fontSize: '0.8rem',
-                color: activeDb?.exists ? 'var(--accent-emerald)' : 'var(--accent-rose)',
-                fontWeight: '600'
-              }}
-              title={activeDb?.exists ? `Exact Sync Time: ${syncTime.exact}` : 'Database has not been downloaded from router'}
-            >
-              <span style={{
-                width: '7px',
-                height: '7px',
-                borderRadius: '50%',
-                background: activeDb?.exists ? 'var(--accent-emerald)' : 'var(--accent-rose)',
-                boxShadow: activeDb?.exists ? '0 0 8px var(--accent-emerald)' : '0 0 8px var(--accent-rose)',
-                display: 'inline-block'
-              }} />
-              <span>
-                {activeDb?.exists ? `Synced: ${syncTime.relative}` : 'No Database Synced'}
+      {/* Dashboard Top Control & Sync Bar (Compact Toolbar vs Full Card) */}
+      {headerMode === 'compact' ? (
+        <div
+          className="glass-panel"
+          style={{
+            borderRadius: 'var(--radius-lg)',
+            padding: '8px 12px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '8px'
+          }}
+        >
+          {/* Compact Sync Pill */}
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '4px 9px',
+              borderRadius: '20px',
+              background: activeDb?.exists ? 'var(--accent-emerald-glow)' : 'rgba(244, 63, 94, 0.12)',
+              border: activeDb?.exists ? '1px solid var(--accent-emerald)' : '1px solid var(--accent-rose)',
+              fontSize: '0.75rem',
+              color: activeDb?.exists ? 'var(--accent-emerald)' : 'var(--accent-rose)',
+              fontWeight: '600',
+              minWidth: 0
+            }}
+            title={activeDb?.exists ? `Exact Sync Time: ${syncTime.exact}` : 'Database has not been downloaded from router'}
+          >
+            <span style={{
+              width: '6px',
+              height: '6px',
+              borderRadius: '50%',
+              background: activeDb?.exists ? 'var(--accent-emerald)' : 'var(--accent-rose)',
+              display: 'inline-block',
+              flexShrink: 0
+            }} />
+            <span style={{ whiteSpace: 'nowrap' }}>
+              {activeDb?.exists ? `${syncTime.relative}` : 'Not Synced'}
+            </span>
+            {activeDb?.sizeFormatted && (
+              <span style={{ color: 'var(--text-dim)', fontSize: '0.7rem', whiteSpace: 'nowrap' }}>
+                • {activeDb.sizeFormatted}
               </span>
-              {activeDb?.sizeFormatted && (
-                <span style={{ color: 'var(--text-dim)', fontSize: '0.75rem' }}>
-                  • {activeDb.sizeFormatted}
-                </span>
-              )}
-
-              {/* Inline Quick Sync Button */}
-              <button
-                onClick={handleSyncDatabase}
-                disabled={syncingDb}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'inherit',
-                  cursor: syncingDb ? 'not-allowed' : 'pointer',
-                  padding: '2px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  marginLeft: '4px'
-                }}
-                title="Sync database now directly from router"
-              >
-                <RefreshCw style={{ 
-                  width: '13px', 
-                  height: '13px', 
-                  animation: syncingDb ? 'spin 1s linear infinite' : 'none' 
-                }} />
-              </button>
-            </div>
+            )}
+            <button
+              onClick={handleSyncDatabase}
+              disabled={syncingDb}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: 'inherit',
+                cursor: syncingDb ? 'not-allowed' : 'pointer',
+                padding: '2px',
+                display: 'flex',
+                alignItems: 'center'
+              }}
+              title="Sync database now from router"
+            >
+              <RefreshCw style={{
+                width: '12px',
+                height: '12px',
+                animation: syncingDb ? 'spin 1s linear infinite' : 'none'
+              }} />
+            </button>
           </div>
 
-          <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-            Queries execute against local <code style={{ color: 'var(--accent-cyan)' }}>userman_active.db</code>. Inactive tabs consume 0 background resources.
-          </p>
-        </div>
+          {/* Compact Action Buttons */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginInlineStart: 'auto' }}>
+            {currentItems.length > 1 && (
+              <button
+                onClick={() => setIsReorderModalOpen(true)}
+                className="btn btn-secondary"
+                style={{ padding: '6px 10px', fontSize: '0.78rem', gap: '5px' }}
+                title="Reorder widgets on this dashboard"
+              >
+                <ArrowUpDown style={{ width: '14px', height: '14px', color: 'var(--accent-cyan)' }} />
+                <span>Reorder</span>
+              </button>
+            )}
 
-        {/* Top Control Buttons */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          {currentItems.length > 1 && (
             <button
-              onClick={() => setIsReorderModalOpen(true)}
-              className="btn btn-secondary"
-              style={{ padding: '8px 14px', fontSize: '0.85rem' }}
-              title="Reorder widgets on this dashboard"
+              onClick={handleOpenAddModal}
+              className="btn btn-primary"
+              style={{ padding: '6px 12px', fontSize: '0.78rem', gap: '5px' }}
             >
-              <ArrowUpDown style={{ width: '15px', height: '15px', color: 'var(--accent-cyan)' }} />
-              Reorder
+              <Plus style={{ width: '15px', height: '15px' }} />
+              <span>Add Widget</span>
             </button>
-          )}
-
-          <button
-            onClick={handleOpenAddModal}
-            className="btn btn-primary"
-            style={{ padding: '8px 16px', fontSize: '0.85rem' }}
-          >
-            <Plus style={{ width: '17px', height: '17px' }} />
-            Add Widget
-          </button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="glass-panel" style={{ 
+          borderRadius: 'var(--radius-lg)', 
+          padding: '16px 20px', 
+          display: 'flex', 
+          alignItems: 'center', 
+          justifyContent: 'space-between', 
+          flexWrap: 'wrap', 
+          gap: '14px' 
+        }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <h1 style={{ fontSize: '1.35rem', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <LayoutDashboard style={{ color: 'var(--accent-cyan)', width: '22px', height: '22px' }} />
+                Router Dashboard
+              </h1>
+
+              {/* Latest Database Sync Status Badge */}
+              <div 
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '7px',
+                  padding: '4px 10px',
+                  borderRadius: '20px',
+                  background: activeDb?.exists ? 'var(--accent-emerald-glow)' : 'rgba(244, 63, 94, 0.12)',
+                  border: activeDb?.exists ? '1px solid var(--accent-emerald)' : '1px solid var(--accent-rose)',
+                  fontSize: '0.78rem',
+                  color: activeDb?.exists ? 'var(--accent-emerald)' : 'var(--accent-rose)',
+                  fontWeight: '600'
+                }}
+                title={activeDb?.exists ? `Exact Sync Time: ${syncTime.exact}` : 'Database has not been downloaded from router'}
+              >
+                <span style={{
+                  width: '7px',
+                  height: '7px',
+                  borderRadius: '50%',
+                  background: activeDb?.exists ? 'var(--accent-emerald)' : 'var(--accent-rose)',
+                  boxShadow: activeDb?.exists ? '0 0 8px var(--accent-emerald)' : '0 0 8px var(--accent-rose)',
+                  display: 'inline-block'
+                }} />
+                <span>
+                  {activeDb?.exists ? `Synced: ${syncTime.relative}` : 'No Database Synced'}
+                </span>
+                {activeDb?.sizeFormatted && (
+                  <span style={{ color: 'var(--text-dim)', fontSize: '0.74rem' }}>
+                    • {activeDb.sizeFormatted}
+                  </span>
+                )}
+
+                <button
+                  onClick={handleSyncDatabase}
+                  disabled={syncingDb}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'inherit',
+                    cursor: syncingDb ? 'not-allowed' : 'pointer',
+                    padding: '2px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    marginInlineStart: '4px'
+                  }}
+                  title="Sync database now directly from router"
+                >
+                  <RefreshCw style={{ 
+                    width: '13px', 
+                    height: '13px', 
+                    animation: syncingDb ? 'spin 1s linear infinite' : 'none' 
+                  }} />
+                </button>
+              </div>
+            </div>
+
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+              Queries execute against local <code style={{ color: 'var(--accent-cyan)' }}>userman_active.db</code>. Inactive tabs consume 0 background resources.
+            </p>
+          </div>
+
+          {/* Top Control Buttons */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {currentItems.length > 1 && (
+              <button
+                onClick={() => setIsReorderModalOpen(true)}
+                className="btn btn-secondary"
+                style={{ padding: '7px 13px', fontSize: '0.84rem' }}
+                title="Reorder widgets on this dashboard"
+              >
+                <ArrowUpDown style={{ width: '15px', height: '15px', color: 'var(--accent-cyan)' }} />
+                Reorder
+              </button>
+            )}
+
+            <button
+              onClick={handleOpenAddModal}
+              className="btn btn-primary"
+              style={{ padding: '7px 14px', fontSize: '0.84rem' }}
+            >
+              <Plus style={{ width: '16px', height: '16px' }} />
+              Add Widget
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Database Status & Quick Sync Notification Banner */}
       {syncMsg && (
         <div style={{
           background: 'rgba(16, 185, 129, 0.12)',
-          border: '1px solid rgba(16, 185, 129, 0.3)',
+          border: '1px solid rgba(16, 185, 129, 0.35)',
           borderRadius: 'var(--radius-lg)',
-          padding: '12px 18px',
-          color: '#6ee7b7',
+          padding: '10px 14px',
+          color: 'var(--accent-emerald)',
           display: 'flex',
           alignItems: 'center',
-          gap: '12px'
+          gap: '10px',
+          fontWeight: '600'
         }}>
-          <CheckCircle2 style={{ width: '18px', height: '18px', color: 'var(--accent-emerald)', flexShrink: 0 }} />
-          <div style={{ fontSize: '0.88rem' }}>{syncMsg}</div>
+          <CheckCircle2 style={{ width: '17px', height: '17px', color: 'var(--accent-emerald)', flexShrink: 0 }} />
+          <div style={{ fontSize: '0.84rem' }}>{syncMsg}</div>
         </div>
       )}
 
       {syncErr && (
         <div style={{
           background: 'rgba(244, 63, 94, 0.12)',
-          border: '1px solid rgba(244, 63, 94, 0.3)',
+          border: '1px solid rgba(244, 63, 94, 0.35)',
           borderRadius: 'var(--radius-lg)',
-          padding: '12px 18px',
-          color: '#fca5a5',
+          padding: '10px 14px',
+          color: 'var(--accent-rose)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: '12px'
+          gap: '10px',
+          fontWeight: '600'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <AlertCircle style={{ width: '18px', height: '18px', color: 'var(--accent-rose)', flexShrink: 0 }} />
-            <div style={{ fontSize: '0.86rem' }}>{syncErr}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <AlertCircle style={{ width: '17px', height: '17px', color: 'var(--accent-rose)', flexShrink: 0 }} />
+            <div style={{ fontSize: '0.84rem' }}>{syncErr}</div>
           </div>
           <button
             onClick={handleSyncDatabase}
             disabled={syncingDb}
             className="btn btn-secondary"
-            style={{ fontSize: '0.78rem', padding: '5px 12px' }}
+            style={{ fontSize: '0.76rem', padding: '5px 10px' }}
           >
             Retry Sync
           </button>
@@ -532,21 +651,21 @@ export default function DashboardPage() {
           background: 'linear-gradient(135deg, rgba(244, 63, 94, 0.1), rgba(6, 182, 212, 0.08))',
           border: '1px solid rgba(244, 63, 94, 0.3)',
           borderRadius: 'var(--radius-lg)',
-          padding: '16px 20px',
+          padding: '14px 16px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: '14px'
+          gap: '12px'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: '240px' }}>
-            <AlertCircle style={{ color: 'var(--accent-rose)', width: '22px', height: '22px', flexShrink: 0 }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: '200px', flex: 1 }}>
+            <AlertCircle style={{ color: 'var(--accent-rose)', width: '20px', height: '20px', flexShrink: 0 }} />
             <div>
-              <div style={{ fontWeight: '600', color: 'var(--text-main)', fontSize: '0.92rem' }}>
+              <div style={{ fontWeight: '600', color: 'var(--text-main)', fontSize: '0.88rem' }}>
                 User Manager Database not synced yet
               </div>
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
-                Download <code style={{ color: 'var(--accent-cyan)' }}>user-manager/sqldb</code> directly from your router into your phone to enable live SQL widgets.
+              <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>
+                Download <code style={{ color: 'var(--accent-cyan)' }}>user-manager/sqldb</code> from your router to enable live SQL widgets.
               </div>
             </div>
           </div>
@@ -554,17 +673,17 @@ export default function DashboardPage() {
             onClick={handleSyncDatabase}
             disabled={syncingDb}
             className="btn btn-primary"
-            style={{ padding: '8px 18px', fontSize: '0.86rem', display: 'flex', alignItems: 'center', gap: '8px' }}
+            style={{ padding: '7px 14px', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '7px' }}
           >
             {syncingDb ? (
               <>
-                <Loader2 style={{ width: '16px', height: '16px', animation: 'spin 1s linear infinite' }} />
-                Downloading sqldb...
+                <Loader2 style={{ width: '15px', height: '15px', animation: 'spin 1s linear infinite' }} />
+                Downloading...
               </>
             ) : (
               <>
-                <Download style={{ width: '16px', height: '16px' }} />
-                Download Database Now
+                <Download style={{ width: '15px', height: '15px' }} />
+                Download Database
               </>
             )}
           </button>
@@ -583,15 +702,22 @@ export default function DashboardPage() {
 
       {/* Loading State */}
       {loading && (
-        <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-dim)' }}>
-          <Loader2 style={{ width: '28px', height: '28px', animation: 'spin 1s linear infinite', margin: '0 auto 12px auto', color: 'var(--accent-cyan)' }} />
+        <div style={{ textAlign: 'center', padding: '50px 20px', color: 'var(--text-dim)' }}>
+          <Loader2 style={{ width: '26px', height: '26px', animation: 'spin 1s linear infinite', margin: '0 auto 10px auto', color: 'var(--accent-cyan)' }} />
           Loading dashboard...
         </div>
       )}
 
-      {/* Dashboard Items Grid (ONLY ACTIVE DASHBOARD MOUNTED - ZERO QUERIES FOR INACTIVE) */}
+      {/* Dashboard Items Flex-Row Layout (ONLY ACTIVE DASHBOARD MOUNTED) */}
       {!loading && currentItems.length > 0 && (
-        <div className="dashboard-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '20px' }}>
+        <div
+          dir={dashDir}
+          className={`dashboard-layout mobile-cols-${dashMobileCols} ${dashRowAlign === 'stretch' ? 'dashboard-stretch' : ''}`}
+          style={{
+            '--dash-justify': dashJustify,
+            ...(dashGapOverride ? { '--dash-gap': dashGapOverride } : {})
+          }}
+        >
           {currentItems.map((item, idx) => (
             <WidgetCard 
               key={`${activeDashboard.id}_${item.id}_${queryRefreshKey}`} 

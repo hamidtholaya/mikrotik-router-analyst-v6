@@ -42,6 +42,10 @@ function normalizeConfig(raw) {
         id: d.id || `dash_${Date.now()}`,
         name: d.name || 'Dashboard',
         icon: d.icon || 'LayoutDashboard',
+        rowAlign: d.rowAlign || 'start',
+        gridGap: d.gridGap || 'normal',
+        direction: d.direction || 'auto',
+        mobileCols: d.mobileCols || 2,
         items: (d.items || []).map(item => ({
           ...item,
           dbPath: item.dbPath || 'data/userman_active.db'
@@ -59,6 +63,10 @@ function normalizeConfig(raw) {
         id: 'dash_default',
         name: 'Main Overview',
         icon: 'LayoutDashboard',
+        rowAlign: 'start',
+        gridGap: 'normal',
+        direction: 'auto',
+        mobileCols: 2,
         items: legacyItems.length > 0 ? legacyItems : [DEFAULT_ITEM]
       }
     ]
@@ -94,12 +102,16 @@ export function getDashboardsData() {
   return readConfig();
 }
 
-export function createDashboardTab(name = 'New Dashboard', icon = 'LayoutDashboard') {
+export function createDashboardTab(name = 'New Dashboard', icon = 'LayoutDashboard', layoutOpts = {}) {
   const config = readConfig();
   const newDash = {
     id: `dash_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
     name: name.trim(),
     icon: icon || 'LayoutDashboard',
+    rowAlign: layoutOpts.rowAlign || 'start',
+    gridGap: layoutOpts.gridGap || 'normal',
+    direction: layoutOpts.direction || 'auto',
+    mobileCols: layoutOpts.mobileCols || 2,
     items: []
   };
   config.dashboards.push(newDash);
@@ -108,12 +120,16 @@ export function createDashboardTab(name = 'New Dashboard', icon = 'LayoutDashboa
   return { config, newDash };
 }
 
-export function renameDashboardTab(dashboardId, name, icon) {
+export function renameDashboardTab(dashboardId, name, icon, layoutOpts = {}) {
   const config = readConfig();
   const dash = config.dashboards.find(d => d.id === dashboardId);
   if (dash) {
     if (name) dash.name = name.trim();
     if (icon) dash.icon = icon;
+    if (layoutOpts.rowAlign !== undefined) dash.rowAlign = layoutOpts.rowAlign;
+    if (layoutOpts.gridGap !== undefined) dash.gridGap = layoutOpts.gridGap;
+    if (layoutOpts.direction !== undefined) dash.direction = layoutOpts.direction;
+    if (layoutOpts.mobileCols !== undefined) dash.mobileCols = layoutOpts.mobileCols;
     saveConfig(config);
     return { success: true, config };
   }

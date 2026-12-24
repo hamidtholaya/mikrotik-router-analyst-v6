@@ -377,6 +377,10 @@ async function handleNativeRequest(endpoint, options) {
           id: `dash_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
           name: (body.name || 'New Dashboard').trim(),
           icon: body.icon || 'LayoutDashboard',
+          rowAlign: body.rowAlign || 'start',
+          gridGap: body.gridGap || 'normal',
+          direction: body.direction || 'auto',
+          mobileCols: body.mobileCols || 2,
           items: []
         };
         configData.dashboards.push(newDash);
@@ -390,12 +394,16 @@ async function handleNativeRequest(endpoint, options) {
         }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
 
-      // 2. Rename Dashboard Tab
+      // 2. Rename / Update Dashboard Tab
       if (body.action === 'rename_dashboard') {
         const dash = configData.dashboards.find(d => d.id === body.dashboardId);
         if (dash) {
           if (body.name) dash.name = body.name.trim();
           if (body.icon) dash.icon = body.icon;
+          if (body.rowAlign !== undefined) dash.rowAlign = body.rowAlign;
+          if (body.gridGap !== undefined) dash.gridGap = body.gridGap;
+          if (body.direction !== undefined) dash.direction = body.direction;
+          if (body.mobileCols !== undefined) dash.mobileCols = body.mobileCols;
           saveDashboardsConfig(configData);
           return new Response(JSON.stringify({
             success: true,
