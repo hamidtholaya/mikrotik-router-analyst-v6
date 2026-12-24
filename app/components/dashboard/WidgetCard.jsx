@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   X, 
   Edit3,
@@ -34,6 +34,18 @@ import {
   Zap
 } from 'lucide-react';
 import { apiFetch } from '../../lib/apiClient';
+import { runDashboardQuery } from '../../lib/query-queue';
+import { getResolvedCanvasFontFamily, subscribeUiPreferences } from '../../lib/ui-preferences';
+import {
+  COLOR_THEMES,
+  CHART_PALETTES,
+  hexToRgba,
+  getThemeChartHex,
+  resolvePadding,
+  resolveMargin,
+  resolveHeight,
+  resolveRadius
+} from '../../lib/widget-styles';
 
 const ICON_MAP = {
   Activity,
@@ -53,31 +65,6 @@ const ICON_MAP = {
   BarChart3,
   Database,
   Bookmark
-};
-
-const COLOR_THEMES = {
-  // Eye-Comfort & Grayscale Monochrome
-  zinc: { text: 'var(--color-zinc-text)', bg: 'var(--color-zinc-bg)', border: 'var(--color-zinc-border)' },
-  graphite: { text: 'var(--color-graphite-text)', bg: 'var(--color-graphite-bg)', border: 'var(--color-graphite-border)' },
-  stone: { text: 'var(--color-stone-text)', bg: 'var(--color-stone-bg)', border: 'var(--color-stone-border)' },
-  steel: { text: 'var(--color-steel-text)', bg: 'var(--color-steel-bg)', border: 'var(--color-steel-border)' },
-
-  // Calm & Muted Color Options
-  slate: { text: 'var(--color-slate-text)', bg: 'var(--color-slate-bg)', border: 'var(--color-slate-border)' },
-  sage: { text: 'var(--color-sage-text)', bg: 'var(--color-sage-bg)', border: 'var(--color-sage-border)' },
-  teal: { text: 'var(--color-teal-text)', bg: 'var(--color-teal-bg)', border: 'var(--color-teal-border)' },
-  indigo: { text: 'var(--color-indigo-text)', bg: 'var(--color-indigo-bg)', border: 'var(--color-indigo-border)' },
-  sand: { text: 'var(--color-sand-text)', bg: 'var(--color-sand-bg)', border: 'var(--color-sand-border)' },
-  lavender: { text: 'var(--color-lavender-text)', bg: 'var(--color-lavender-bg)', border: 'var(--color-lavender-border)' },
-  dusty_rose: { text: 'var(--color-dusty-rose-text)', bg: 'var(--color-dusty-rose-bg)', border: 'var(--color-dusty-rose-border)' },
-
-  // Vibrant Color Accents
-  cyan: { text: 'var(--accent-cyan)', bg: 'var(--accent-cyan-glow)', border: 'var(--border-active)' },
-  emerald: { text: 'var(--accent-emerald)', bg: 'var(--accent-emerald-glow)', border: 'rgba(16, 185, 129, 0.3)' },
-  purple: { text: 'var(--accent-purple)', bg: 'rgba(139, 92, 246, 0.12)', border: 'rgba(139, 92, 246, 0.3)' },
-  amber: { text: 'var(--accent-amber)', bg: 'rgba(245, 158, 11, 0.12)', border: 'rgba(245, 158, 11, 0.3)' },
-  rose: { text: 'var(--accent-rose)', bg: 'rgba(244, 63, 94, 0.12)', border: 'rgba(244, 63, 94, 0.3)' },
-  blue: { text: '#3b82f6', bg: 'rgba(59, 130, 246, 0.12)', border: 'rgba(59, 130, 246, 0.3)' }
 };
 import {
   Chart as ChartJS,
@@ -131,6 +118,7 @@ export default function WidgetCard({
   const [showMenu, setShowMenu] = useState(false);
   const [openUpwards, setOpenUpwards] = useState(false);
   const [isLightMode, setIsLightMode] = useState(false);
+  const [canvasFont, setCanvasFont] = useState('Cairo, Outfit, sans-serif');
   const menuButtonRef = useRef(null);
 
   const handleToggleMenu = (e) => {
@@ -149,11 +137,22 @@ export default function WidgetCard({
       const currentTheme = document.documentElement.getAttribute('data-theme');
       setIsLightMode(currentTheme === 'light');
     };
+    const updateFont = () => {
+      setCanvasFont(getResolvedCanvasFontFamily());
+    };
     updateTheme();
+    updateFont();
 
-    const observer = new MutationObserver(updateTheme);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => observer.disconnect();
+    const observer = new MutationObserver(() => {
+      updateTheme();
+      updateFont();
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-font'] });
+    const unsub = subscribeUiPreferences(() => updateFont());
+    return () => {
+      observer.disconnect();
+      unsub();
+    };
   }, []);
 
   useEffect(() => {
@@ -161,27 +160,23 @@ export default function WidgetCard({
       setLoading(false);
       return;
     }
-    fetchQueryResult();
+    fetchQueryResult(false);
   }, [item.sql, item.dbPath, item.type]);
 
-  const fetchQueryResult = async () => {
+  const fetchQueryResult = async (forceRefresh = false) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch('/api/dashboard/query', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          sql: item.sql,
-          dbPath: item.dbPath || 'data/userman_active.db'
-        })
-      });
-      const result = await res.json();
+      const result = await runDashboardQuery(
+        item.sql,
+        item.dbPath || 'data/userman_active.db',
+        { forceRefresh }
+      );
 
-      if (result.success) {
+      if (result && result.success) {
         setData(result);
       } else {
-        setError(result.error || 'Failed to execute query');
+        setError(result?.error || 'Failed to execute query');
       }
     } catch (err) {
       setError('Failed to reach backend query server.');
@@ -190,24 +185,15 @@ export default function WidgetCard({
     }
   };
 
-  // Determine column size styling based on item.size
-  const getSizeStyle = (size) => {
-    switch (size) {
-      case 'full':
-        return { gridColumn: 'span 12' };
-      case 'third':
-        return { gridColumn: 'span 4' };
-      case 'half':
-      default:
-        return { gridColumn: 'span 6' };
-    }
-  };
-
-  // Helper for Chart.js multi-series dataset building
-  const buildChartData = (rows, columns, chartType) => {
-    if (!rows || rows.length === 0 || !columns || columns.length === 0) {
+  // Memoized Chart.js multi-series dataset
+  const memoChartData = useMemo(() => {
+    if (item.type !== 'chart' || !data || !data.rows || data.rows.length === 0 || !data.columns || data.columns.length === 0) {
       return { labels: [], datasets: [] };
     }
+
+    const rows = data.rows;
+    const columns = data.columns;
+    const chartType = item.chartType || 'bar';
 
     // Determine X-axis label column
     const labelKey = (item.xAxisCol && columns.includes(item.xAxisCol))
@@ -228,39 +214,52 @@ export default function WidgetCard({
       seriesCols = [columns[0]];
     }
 
-    const colorPalettes = [
-      { bg: isLightMode ? 'rgba(2, 132, 199, 0.75)' : 'rgba(6, 182, 212, 0.75)', border: isLightMode ? '#0284c7' : '#06b6d4' },
-      { bg: 'rgba(16, 185, 129, 0.75)', border: '#10b981' },
-      { bg: isLightMode ? 'rgba(124, 58, 237, 0.75)' : 'rgba(139, 92, 246, 0.75)', border: isLightMode ? '#7c3aed' : '#8b5cf6' },
-      { bg: 'rgba(245, 158, 11, 0.75)', border: '#f59e0b' },
-      { bg: isLightMode ? 'rgba(225, 29, 72, 0.75)' : 'rgba(244, 63, 94, 0.75)', border: isLightMode ? '#e11d48' : '#f43f5e' },
-      { bg: 'rgba(59, 130, 246, 0.75)', border: '#3b82f6' }
-    ];
+    const paletteKey = item.chartPalette || 'vibrant';
+    const paletteHexes = (CHART_PALETTES[paletteKey] || CHART_PALETTES.vibrant).colors;
+    const hasCustomPrimary = !!(item.chartColor && (item.chartColor !== 'cyan' || item.customColor));
+    const primaryHex = getThemeChartHex(item.chartColor || 'cyan', isLightMode, item.customColor);
+
+    const effectivePalette = hasCustomPrimary
+      ? [primaryHex, ...paletteHexes.filter(c => c.toLowerCase() !== primaryHex.toLowerCase())]
+      : paletteHexes.map((hex, i) => (i === 0 && paletteKey === 'vibrant' ? (isLightMode ? '#0284c7' : '#06b6d4') : hex));
+
+    const fillAlpha = isLightMode ? 0.8 : 0.76;
 
     const datasets = seriesCols.map((colName, idx) => {
       const values = rows.map(r => Number(r[colName]) || 0);
-      const palette = colorPalettes[idx % colorPalettes.length];
       const isLine = chartType === 'line';
+      const isCircular = chartType === 'pie' || chartType === 'doughnut';
+      const isMultiColorBars = (!chartType || chartType === 'bar') && seriesCols.length === 1 && item.barColorMode === 'multi';
+      const seriesHex = effectivePalette[idx % effectivePalette.length];
+
+      let backgroundColor;
+      let borderColor;
+
+      if (isCircular || isMultiColorBars) {
+        const barColors = rows.map((_, rIdx) => paletteHexes[rIdx % paletteHexes.length]);
+        backgroundColor = barColors.map(c => hexToRgba(c, fillAlpha));
+        borderColor = barColors;
+      } else if (isLine) {
+        backgroundColor = hexToRgba(seriesHex, 0.14);
+        borderColor = seriesHex;
+      } else {
+        backgroundColor = hexToRgba(seriesHex, fillAlpha);
+        borderColor = seriesHex;
+      }
 
       const dataset = {
         label: colName,
         data: values,
-        backgroundColor: chartType === 'pie' || chartType === 'doughnut' 
-          ? colorPalettes.map(c => c.bg) 
-          : isLine 
-            ? palette.border + '18' // Soft translucent gradient fill (10% opacity)
-            : palette.bg,
-        borderColor: chartType === 'pie' || chartType === 'doughnut' 
-          ? colorPalettes.map(c => c.border) 
-          : palette.border,
+        backgroundColor,
+        borderColor,
         borderWidth: isLine ? 2.5 : 2,
-        borderRadius: isLine ? 0 : 6,
+        borderRadius: isLine || isCircular ? 0 : 6,
         fill: isLine,
         tension: isLine ? 0.35 : 0, // Smooth curves instead of sharp angles
         pointRadius: isLine ? 0 : 3, // Sleek Sparkline: no fat/wide dots crowding the mobile line!
-        pointHoverRadius: isLine ? 6 : 6, // Points pop up smoothly when finger touches/drags
-        pointHitRadius: isLine ? 25 : 10, // Large touch area so it's super easy to tap on phones
-        pointBackgroundColor: palette.border,
+        pointHoverRadius: 6,
+        pointHitRadius: isLine ? 25 : 10,
+        pointBackgroundColor: seriesHex,
         pointBorderColor: isLightMode ? '#ffffff' : '#0f172a',
         pointBorderWidth: 2
       };
@@ -273,12 +272,24 @@ export default function WidgetCard({
     });
 
     return { labels, datasets };
-  };
+  }, [
+    data,
+    item.type,
+    item.chartType,
+    item.xAxisCol,
+    item.yAxisCols,
+    item.chartPalette,
+    item.chartColor,
+    item.customColor,
+    item.barColorMode,
+    item.dualAxis,
+    isLightMode
+  ]);
 
   const isStacked = item.chartMode === 'stacked';
   const hasDualAxis = item.dualAxis && item.type === 'chart';
 
-  const chartOptions = {
+  const chartOptions = useMemo(() => ({
     responsive: true,
     maintainAspectRatio: false,
     interaction: {
@@ -290,7 +301,7 @@ export default function WidgetCard({
         position: 'top',
         labels: { 
           color: isLightMode ? '#334155' : '#cbd5e1', 
-          font: { family: 'Outfit', size: 11, weight: '500' },
+          font: { family: canvasFont, size: 11, weight: '600' },
           boxWidth: 10,
           padding: 8
         }
@@ -303,7 +314,9 @@ export default function WidgetCard({
         borderWidth: 1,
         padding: 8,
         cornerRadius: 8,
-        displayColors: true
+        displayColors: true,
+        titleFont: { family: canvasFont, weight: '700' },
+        bodyFont: { family: canvasFont }
       }
     },
     scales: item.chartType === 'pie' || item.chartType === 'doughnut' ? {} : {
@@ -314,7 +327,7 @@ export default function WidgetCard({
           autoSkip: true,
           maxTicksLimit: 5,
           maxRotation: 0,
-          font: { family: 'Outfit', size: 10 }
+          font: { family: canvasFont, size: 10 }
         }, 
         grid: { color: isLightMode ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.05)', drawBorder: false } 
       },
@@ -326,7 +339,7 @@ export default function WidgetCard({
         ticks: { 
           color: isLightMode ? '#475569' : '#94a3b8',
           maxTicksLimit: 5,
-          font: { family: 'Outfit', size: 10 }
+          font: { family: canvasFont, size: 10 }
         }, 
         grid: { color: isLightMode ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.05)', drawBorder: false } 
       },
@@ -336,18 +349,25 @@ export default function WidgetCard({
           display: true,
           position: 'right',
           ticks: { 
-            color: isLightMode ? '#7c3aed' : 'var(--accent-purple)',
+            color: isLightMode ? '#7c3aed' : '#a78bfa',
             maxTicksLimit: 5,
-            font: { family: 'Outfit', size: 10 }
+            font: { family: canvasFont, size: 10 }
           },
           grid: { drawOnChartArea: false }
         }
       } : {})
     }
-  };
+  }), [isLightMode, canvasFont, item.chartType, isStacked, hasDualAxis]);
 
   const CardIcon = (item.icon && ICON_MAP[item.icon]) ? ICON_MAP[item.icon] : Activity;
   const theme = COLOR_THEMES[item.color] || COLOR_THEMES.cyan;
+  const chartAccentHex = getThemeChartHex(item.chartColor || 'cyan', isLightMode, item.customColor);
+  const align = item.align || 'left';
+  const alignJustify = align === 'center' ? 'center' : align === 'right' ? 'flex-end' : 'flex-start';
+  const resolvedPadding = resolvePadding(item.padding || 'normal', item.type);
+  const resolvedRadius = resolveRadius(item.borderRadius || 'md');
+  const showHeader = item.showHeader !== false;
+  const cardStyleMode = item.cardStyle || 'default';
 
   const renderActionDropdown = (typeLabel = 'Widget') => (
     <div style={{ position: 'relative', zIndex: showMenu ? 110 : 'auto' }}>
@@ -514,12 +534,15 @@ export default function WidgetCard({
   // SECTION DIVIDER VIEW
   if (item.type === 'section_divider') {
     const sectionStyle = item.sectionStyle || 'line';
+    const secMarginTop = resolveMargin(item.marginTop, '14px');
+    const secMarginBottom = resolveMargin(item.marginBottom, '6px');
 
     return (
       <div 
+        className="widget-slot widget-divider"
         style={{
-          gridColumn: 'span 12',
-          margin: '14px 0 6px 0',
+          marginTop: secMarginTop,
+          marginBottom: secMarginBottom,
           position: 'relative',
           width: '100%',
           zIndex: showMenu ? 100 : 1
@@ -529,17 +552,26 @@ export default function WidgetCard({
           <div 
             className="glass-panel" 
             style={{
-              padding: '14px 18px',
-              borderRadius: 'var(--radius-lg)',
+              padding: resolvedPadding,
+              borderRadius: resolvedRadius,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              background: theme.bg,
-              border: `1px solid ${theme.border}`,
+              background: cardStyleMode === 'flat' ? 'transparent' : theme.bg,
+              border: cardStyleMode === 'flat' ? '1px solid transparent' : `1px solid ${theme.border}`,
+              boxShadow: cardStyleMode === 'flat' ? 'none' : undefined,
               gap: '12px'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: alignJustify,
+              gap: '12px',
+              minWidth: 0,
+              flex: 1,
+              textAlign: align
+            }}>
               <div style={{
                 width: '36px',
                 height: '36px',
@@ -572,8 +604,10 @@ export default function WidgetCard({
         {sectionStyle === 'minimal' && (
           <div 
             style={{
-              padding: '8px 14px',
-              borderLeft: `4px solid ${theme.text}`,
+              padding: resolvedPadding,
+              borderLeft: align === 'left' ? `4px solid ${theme.text}` : 'none',
+              borderRight: align === 'right' ? `4px solid ${theme.text}` : 'none',
+              borderBottom: align === 'center' ? `2px solid ${theme.border}` : 'none',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -581,9 +615,9 @@ export default function WidgetCard({
               background: 'transparent'
             }}
           >
-            <div style={{ minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <CardIcon style={{ width: '18px', height: '18px', color: theme.text }} />
+            <div style={{ minWidth: 0, flex: 1, textAlign: align }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: alignJustify, gap: '8px' }}>
+                <CardIcon style={{ width: '18px', height: '18px', color: theme.text, flexShrink: 0 }} />
                 <h3 style={{ fontSize: '1.1rem', fontWeight: '800', color: 'var(--text-main)', letterSpacing: '-0.02em', margin: 0 }}>
                   {item.name}
                 </h3>
@@ -599,7 +633,10 @@ export default function WidgetCard({
         )}
 
         {(sectionStyle === 'line' || (sectionStyle !== 'banner' && sectionStyle !== 'minimal')) && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', width: '100%' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%' }}>
+            {(align === 'center' || align === 'right') && (
+              <div style={{ flex: 1, height: '1px', background: 'var(--border-color)', opacity: 0.8 }} />
+            )}
             <div style={{
               display: 'flex',
               alignItems: 'center',
@@ -608,19 +645,22 @@ export default function WidgetCard({
               borderRadius: '24px',
               background: theme.bg,
               border: `1px solid ${theme.border}`,
-              flexShrink: 0
+              flexShrink: 0,
+              maxWidth: 'calc(100% - 60px)'
             }}>
-              <CardIcon style={{ width: '16px', height: '16px', color: theme.text }} />
-              <span style={{ fontWeight: '700', fontSize: '0.94rem', color: theme.text }}>
+              <CardIcon style={{ width: '16px', height: '16px', color: theme.text, flexShrink: 0 }} />
+              <span style={{ fontWeight: '700', fontSize: '0.94rem', color: theme.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {item.name}
               </span>
               {item.subtitle && (
-                <span style={{ fontSize: '0.78rem', color: 'var(--text-dim)', fontWeight: '400' }}>
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-dim)', fontWeight: '400', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   • {item.subtitle}
                 </span>
               )}
             </div>
-            <div style={{ flex: 1, height: '1px', background: 'var(--border-color)', opacity: 0.8 }} />
+            {(align === 'left' || align === 'center') && (
+              <div style={{ flex: 1, height: '1px', background: 'var(--border-color)', opacity: 0.8 }} />
+            )}
             {renderActionDropdown('Section')}
           </div>
         )}
@@ -628,16 +668,39 @@ export default function WidgetCard({
     );
   }
 
+  // Resolve card style accent colors (charts use chartAccentHex, stat cards use theme)
+  const accentBorder = item.type === 'chart'
+    ? hexToRgba(chartAccentHex, 0.45)
+    : theme.border;
+  const accentBg = item.type === 'chart'
+    ? hexToRgba(chartAccentHex, isLightMode ? 0.06 : 0.09)
+    : theme.bg;
+
+  const extraCardStyle = cardStyleMode === 'accent'
+    ? { border: `1.5px solid ${accentBorder}` }
+    : cardStyleMode === 'tinted'
+      ? { background: accentBg, border: `1px solid ${accentBorder}` }
+      : cardStyleMode === 'flat'
+        ? { background: 'var(--bg-card)', border: '1px solid transparent', boxShadow: 'none' }
+        : {};
+
+  const widgetMarginTop = resolveMargin(item.marginTop, '0px');
+  const widgetMarginBottom = resolveMargin(item.marginBottom, '0px');
+
+  const sizeClass = item.size === 'full' ? 'widget-size-full' : item.size === 'third' ? 'widget-size-third' : 'widget-size-half';
+
   return (
     <div 
-      className={`glass-panel ${item.type === 'stat_card' ? 'stat-card-widget' : ''}`} 
+      className={`glass-panel widget-slot ${sizeClass} ${item.type === 'stat_card' ? 'stat-card-widget' : ''} ${item.mobileSize === 'half' ? 'widget-mobile-half' : ''}`} 
       style={{
-        ...getSizeStyle(item.size),
-        borderRadius: 'var(--radius-lg)',
-        padding: item.type === 'stat_card' ? '14px 16px' : '18px',
+        ...extraCardStyle,
+        borderRadius: resolvedRadius,
+        padding: resolvedPadding,
+        marginTop: widgetMarginTop,
+        marginBottom: widgetMarginBottom,
         display: 'flex',
         flexDirection: 'column',
-        gap: '12px',
+        gap: '10px',
         position: 'relative',
         minWidth: 0,
         maxWidth: '100%',
@@ -645,47 +708,53 @@ export default function WidgetCard({
       }}
     >
       
-      {/* Widget Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '10px', gap: '8px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
-          {item.type === 'stat_card' && <CardIcon style={{ width: '18px', height: '18px', color: theme.text, flexShrink: 0 }} />}
-          {item.type === 'table' && <TableIcon style={{ width: '18px', height: '18px', color: 'var(--accent-purple)', flexShrink: 0 }} />}
-          {item.type === 'chart' && <BarChart3 style={{ width: '18px', height: '18px', color: 'var(--accent-emerald)', flexShrink: 0 }} />}
-          
-          <div style={{ minWidth: 0, overflow: 'hidden' }}>
-            <h3 style={{ fontSize: '0.98rem', fontWeight: '700', color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</h3>
-            {item.dbPath && item.dbPath !== 'data/userman_active.db' && (
-              <div style={{ fontSize: '0.7rem', color: 'var(--accent-purple)', display: 'flex', alignItems: 'center', gap: '3px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                <Database style={{ width: '10px', height: '10px', flexShrink: 0 }} />
-                {item.dbPath.split('\\').pop().split('/').pop()}
-              </div>
-            )}
+      {/* Widget Header (or floating quick menu when header is hidden) */}
+      {showHeader ? (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '8px', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: alignJustify, gap: '7px', minWidth: 0, flex: 1 }}>
+            {item.type === 'stat_card' && <CardIcon style={{ width: '17px', height: '17px', color: theme.text, flexShrink: 0 }} />}
+            {item.type === 'table' && <TableIcon style={{ width: '17px', height: '17px', color: 'var(--accent-purple)', flexShrink: 0 }} />}
+            {item.type === 'chart' && <BarChart3 style={{ width: '17px', height: '17px', color: chartAccentHex, flexShrink: 0 }} />}
+            
+            <div style={{ minWidth: 0, overflow: 'hidden', textAlign: align }}>
+              <h3 style={{ fontSize: '0.94rem', fontWeight: '700', color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</h3>
+              {item.dbPath && item.dbPath !== 'data/userman_active.db' && (
+                <div style={{ fontSize: '0.68rem', color: 'var(--accent-purple)', display: 'flex', alignItems: 'center', justifyContent: alignJustify, gap: '3px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <Database style={{ width: '10px', height: '10px', flexShrink: 0 }} />
+                  {item.dbPath.split('\\').pop().split('/').pop()}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '3px', flexShrink: 0 }}>
+            {/* Refresh Button (bypasses cache) */}
+            <button 
+              onClick={() => fetchQueryResult(true)} 
+              style={{ 
+                background: 'transparent', 
+                border: 'none', 
+                color: 'var(--text-dim)', 
+                cursor: 'pointer', 
+                padding: '5px',
+                borderRadius: '6px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+              title="Refresh query data"
+            >
+              <RefreshCw style={{ width: '14px', height: '14px', animation: loading ? 'spin 1s linear infinite' : 'none' }} />
+            </button>
+
+            {renderActionDropdown('Widget')}
           </div>
         </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
-          {/* Refresh Button */}
-          <button 
-            onClick={fetchQueryResult} 
-            style={{ 
-              background: 'transparent', 
-              border: 'none', 
-              color: 'var(--text-dim)', 
-              cursor: 'pointer', 
-              padding: '6px',
-              borderRadius: '6px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-            title="Refresh query data"
-          >
-            <RefreshCw style={{ width: '14px', height: '14px', animation: loading ? 'spin 1s linear infinite' : 'none' }} />
-          </button>
-
+      ) : (
+        <div style={{ position: 'absolute', top: '8px', right: '8px', zIndex: showMenu ? 110 : 10, display: 'flex', alignItems: 'center', gap: '2px' }}>
           {renderActionDropdown('Widget')}
         </div>
-      </div>
+      )}
 
       {/* Widget Content Body */}
       {loading && (
@@ -719,7 +788,7 @@ export default function WidgetCard({
                   const res = await apiFetch('/api/userman/sync', { method: 'POST' });
                   const d = await res.json();
                   if (d.success) {
-                    runQuery();
+                    fetchQueryResult();
                   } else {
                     setError(d.error || 'Failed to download sqldb from router.');
                   }
@@ -753,11 +822,16 @@ export default function WidgetCard({
             const rawVal = data.rows && data.rows.length > 0 
               ? (Object.values(data.rows[0])[0] ?? '0') 
               : '0';
-            const theme = COLOR_THEMES[item.color] || COLOR_THEMES.cyan;
-            const CardIcon = ICON_MAP[item.icon] || Activity;
 
             return (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', position: 'relative' }}>
+              <div style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+                position: 'relative',
+                textAlign: align,
+                paddingRight: !showHeader ? '28px' : undefined
+              }}>
                 <div style={{
                   fontSize: FONT_SIZE_MAP[item.fontSize] || '2.2rem',
                   fontWeight: '800',
@@ -771,7 +845,13 @@ export default function WidgetCard({
                   {item.prefix || ''}{rawVal}{item.suffix ? ` ${item.suffix}` : ''}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: align === 'center' ? 'center' : align === 'right' ? 'flex-end' : 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '6px'
+                }}>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {item.subtitle || `Result from ${data.rowCount} ${data.rowCount === 1 ? 'row' : 'rows'}`}
                   </div>
@@ -786,13 +866,13 @@ export default function WidgetCard({
 
           {/* TABLE VIEW */}
           {item.type === 'table' && (
-            <div style={{ overflowX: 'auto', maxHeight: '280px' }}>
+            <div style={{ overflowX: 'auto', maxHeight: resolveHeight(item.chartHeight, 'table') }}>
               {data.rows && data.rows.length > 0 ? (
-                <table className="data-table">
+                <table className="data-table" style={{ textAlign: align }}>
                   <thead>
                     <tr>
                       {data.columns.map((col, i) => (
-                        <th key={i}>{col}</th>
+                        <th key={i} style={{ textAlign: align }}>{col}</th>
                       ))}
                     </tr>
                   </thead>
@@ -800,7 +880,7 @@ export default function WidgetCard({
                     {data.rows.map((row, rIdx) => (
                       <tr key={rIdx}>
                         {data.columns.map((col, cIdx) => (
-                          <td key={cIdx}>
+                          <td key={cIdx} style={{ textAlign: align }}>
                             {String(row[col] ?? '')}
                           </td>
                         ))}
@@ -818,11 +898,11 @@ export default function WidgetCard({
 
           {/* CHART VIEW */}
           {item.type === 'chart' && (
-            <div style={{ height: '230px', position: 'relative' }}>
-              {item.chartType === 'line' && <Line data={buildChartData(data.rows, data.columns, 'line')} options={chartOptions} />}
-              {item.chartType === 'pie' && <Pie data={buildChartData(data.rows, data.columns, 'pie')} options={chartOptions} />}
-              {item.chartType === 'doughnut' && <Doughnut data={buildChartData(data.rows, data.columns, 'doughnut')} options={chartOptions} />}
-              {(!item.chartType || item.chartType === 'bar') && <Bar data={buildChartData(data.rows, data.columns, 'bar')} options={chartOptions} />}
+            <div style={{ height: resolveHeight(item.chartHeight, 'chart'), position: 'relative' }}>
+              {item.chartType === 'line' && <Line data={memoChartData} options={chartOptions} />}
+              {item.chartType === 'pie' && <Pie data={memoChartData} options={chartOptions} />}
+              {item.chartType === 'doughnut' && <Doughnut data={memoChartData} options={chartOptions} />}
+              {(!item.chartType || item.chartType === 'bar') && <Bar data={memoChartData} options={chartOptions} />}
             </div>
           )}
         </>

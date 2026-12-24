@@ -241,10 +241,10 @@ export default function UsersPage() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--section-gap)' }}>
       
       {/* Subnav Module Header */}
-      <div className="glass-panel" style={{ borderRadius: 'var(--radius-md)', padding: '12px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+      <div className="glass-panel" style={{ borderRadius: 'var(--radius-md)', padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             User Manager Submodules:
@@ -650,89 +650,83 @@ export default function UsersPage() {
 
       {/* User Details & Sessions Modal */}
       {selectedUserModal && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0, 0, 0, 0.75)',
-          backdropFilter: 'blur(8px)',
-          WebkitBackdropFilter: 'blur(8px)',
-          zIndex: 1000,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '12px'
-        }}>
-          <div className="glass-panel modal-container" style={{
-            borderRadius: 'var(--radius-xl)',
-            maxWidth: '720px',
-            width: '100%',
-            maxHeight: '88vh',
-            overflowY: 'auto',
-            padding: '20px',
-            border: '1px solid var(--border-active)',
-            boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '16px'
-          }}>
-            
-            {/* Modal Top Bar */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '14px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <Users style={{ width: '22px', height: '22px', color: 'var(--accent-cyan)' }} />
-                <div>
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: 'var(--text-main)' }}>
-                    User Account #{selectedUserModal.id} ({selectedUserModal.userName})
+        <div className="modal-overlay" onClick={() => setSelectedUserModal(null)}>
+          <div
+            className="glass-panel modal-dialog"
+            style={{ maxWidth: '700px' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Sticky Modal Header */}
+            <div className="modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                <Users style={{ width: '20px', height: '20px', color: 'var(--accent-cyan)', flexShrink: 0 }} />
+                <div style={{ minWidth: 0 }}>
+                  <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    User #{selectedUserModal.id} ({selectedUserModal.userName})
                   </h3>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     Profile: {selectedUserModal.actualProfileName || 'None'} &bull; Status: {selectedUserModal.statusLabel}
                   </div>
                 </div>
               </div>
 
-              <button onClick={() => setSelectedUserModal(null)} style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', padding: '4px' }}>
-                <X style={{ width: '20px', height: '20px' }} />
+              <button
+                type="button"
+                onClick={() => setSelectedUserModal(null)}
+                style={{
+                  background: 'rgba(125,125,125,0.1)',
+                  border: 'none',
+                  color: 'var(--text-dim)',
+                  cursor: 'pointer',
+                  padding: '6px',
+                  borderRadius: '8px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}
+              >
+                <X style={{ width: '18px', height: '18px' }} />
               </button>
             </div>
 
-            {/* Modal Navigation Tabs */}
-            <div style={{ display: 'flex', gap: '10px', borderBottom: '1px solid var(--border-color)', paddingBottom: '10px' }}>
-              <button
-                onClick={() => setModalTab('details')}
-                className="btn btn-secondary"
-                style={{
-                  padding: '8px 14px',
-                  fontSize: '0.85rem',
-                  borderColor: modalTab === 'details' ? 'var(--accent-cyan)' : 'var(--border-color)',
-                  color: modalTab === 'details' ? 'var(--accent-cyan)' : 'var(--text-muted)'
-                }}
-              >
-                <Users style={{ width: '15px', height: '15px' }} />
-                Account Overview
-              </button>
+            {/* Scrollable Body */}
+            <div className="modal-body">
+              {/* Modal Navigation Tabs */}
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  onClick={() => setModalTab('details')}
+                  className="btn btn-secondary"
+                  style={{
+                    padding: '7px 12px',
+                    fontSize: '0.82rem',
+                    borderColor: modalTab === 'details' ? 'var(--accent-cyan)' : 'var(--border-color)',
+                    color: modalTab === 'details' ? 'var(--accent-cyan)' : 'var(--text-muted)'
+                  }}
+                >
+                  <Users style={{ width: '14px', height: '14px' }} />
+                  Account Overview
+                </button>
 
-              <button
-                onClick={() => setModalTab('sessions')}
-                className="btn btn-secondary"
-                style={{
-                  padding: '8px 14px',
-                  fontSize: '0.85rem',
-                  borderColor: modalTab === 'sessions' ? 'var(--accent-cyan)' : 'var(--border-color)',
-                  color: modalTab === 'sessions' ? 'var(--accent-cyan)' : 'var(--text-muted)'
-                }}
-              >
-                <Radio style={{ width: '15px', height: '15px' }} />
-                Sessions Log
-                {(sessionsPagination?.totalRecords ?? sessionsPagination?.total ?? 0) > 0 && (
-                  <span className="badge badge-success" style={{ marginLeft: '6px', fontSize: '0.7rem' }}>
-                    {sessionsPagination?.totalRecords ?? sessionsPagination?.total ?? 0}
-                  </span>
-                )}
-              </button>
-            </div>
+                <button
+                  onClick={() => setModalTab('sessions')}
+                  className="btn btn-secondary"
+                  style={{
+                    padding: '7px 12px',
+                    fontSize: '0.82rem',
+                    borderColor: modalTab === 'sessions' ? 'var(--accent-cyan)' : 'var(--border-color)',
+                    color: modalTab === 'sessions' ? 'var(--accent-cyan)' : 'var(--text-muted)'
+                  }}
+                >
+                  <Radio style={{ width: '14px', height: '14px' }} />
+                  Sessions Log
+                  {(sessionsPagination?.totalRecords ?? sessionsPagination?.total ?? 0) > 0 && (
+                    <span className="badge badge-success" style={{ marginInlineStart: '4px', fontSize: '0.68rem' }}>
+                      {sessionsPagination?.totalRecords ?? sessionsPagination?.total ?? 0}
+                    </span>
+                  )}
+                </button>
+              </div>
 
             {/* TAB 1: Account Overview */}
             {modalTab === 'details' && selectedUserModal && (
@@ -879,9 +873,10 @@ export default function UsersPage() {
 
               </div>
             )}
+            </div>
 
-            {/* Modal Footer */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid var(--border-color)', paddingTop: '12px' }}>
+            {/* Sticky Modal Footer */}
+            <div className="modal-footer">
               <button onClick={() => setSelectedUserModal(null)} className="btn btn-primary">
                 Close
               </button>

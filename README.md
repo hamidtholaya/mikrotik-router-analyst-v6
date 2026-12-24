@@ -209,7 +209,7 @@ cd android
 ```
 The compiled APK will be generated at:
 ```
-android/app/build/outputs/apk/debug/app-debug.apk
+android/app/build/outputs/apk/debug/MikroTik-Analyst-v0.0.8-debug.apk
 ```
 
 ---

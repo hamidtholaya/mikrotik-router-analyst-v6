@@ -129,30 +129,33 @@ export default function Navigation() {
     <>
       {/* Top Header Navbar */}
       <header className="glass-panel" style={{ position: 'sticky', top: 0, zIndex: 50, borderBottom: '1px solid var(--border-color)' }}>
-        <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '0 16px', height: '64px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div className="app-topbar-inner">
           
           {/* Brand / Logo */}
-          <Link href={session ? '/dashboard' : '/login'} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <Link href={session ? '/dashboard' : '/login'} style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
             <div style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '10px',
+              width: '32px',
+              height: '32px',
+              borderRadius: '9px',
               background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.2) 0%, rgba(139, 92, 246, 0.2) 100%)',
               border: '1px solid rgba(6, 182, 212, 0.3)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 0 15px rgba(6, 182, 212, 0.2)'
+              boxShadow: '0 0 12px rgba(6, 182, 212, 0.18)',
+              flexShrink: 0
             }}>
-              <Router style={{ width: '20px', height: '20px', color: 'var(--accent-cyan)' }} />
+              <Router style={{ width: '18px', height: '18px', color: 'var(--accent-cyan)' }} />
             </div>
-            <div>
-              <div style={{ fontWeight: '700', fontSize: '1.05rem', letterSpacing: '-0.02em', color: 'var(--text-main)' }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: '700', fontSize: '0.98rem', letterSpacing: '-0.02em', color: 'var(--text-main)', lineHeight: 1.15, whiteSpace: 'nowrap' }}>
                 MikroTik Analyst
               </div>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: session ? 'var(--accent-emerald)' : 'var(--accent-rose)', display: 'inline-block' }}></span>
-                {session ? `${session.host}` : 'Disconnected'}
+              <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: session ? 'var(--accent-emerald)' : 'var(--accent-rose)', display: 'inline-block', flexShrink: 0 }}></span>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {session ? `${session.host}` : 'Disconnected'}
+                </span>
               </div>
             </div>
           </Link>
@@ -347,22 +350,23 @@ export default function Navigation() {
           </div>
 
           {/* Mobile Right Controls: Theme + Hamburger Button */}
-          <div className="mobile-only" style={{ alignItems: 'center', gap: '8px' }}>
+          <div className="mobile-only" style={{ alignItems: 'center', gap: '6px', flexShrink: 0 }}>
             <button
               onClick={toggleTheme}
               style={{
                 background: 'rgba(125, 125, 125, 0.1)',
                 border: '1px solid var(--border-color)',
                 borderRadius: '8px',
-                padding: '8px',
+                padding: '6px',
                 color: 'var(--text-main)',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center'
+                justifyContent: 'center',
+                cursor: 'pointer'
               }}
               title="Toggle Theme"
             >
-              {theme === 'dark' ? <Sun style={{ width: '18px', height: '18px', color: 'var(--accent-amber)' }} /> : <Moon style={{ width: '18px', height: '18px', color: 'var(--accent-purple)' }} />}
+              {theme === 'dark' ? <Sun style={{ width: '17px', height: '17px', color: 'var(--accent-amber)' }} /> : <Moon style={{ width: '17px', height: '17px', color: 'var(--accent-purple)' }} />}
             </button>
 
             <button
@@ -371,15 +375,16 @@ export default function Navigation() {
                 background: 'rgba(6, 182, 212, 0.12)',
                 border: '1px solid rgba(6, 182, 212, 0.3)',
                 borderRadius: '8px',
-                padding: '8px',
+                padding: '6px',
                 color: 'var(--accent-cyan)',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center'
+                justifyContent: 'center',
+                cursor: 'pointer'
               }}
               title="Open Navigation Menu"
             >
-              {mobileDrawerOpen ? <X style={{ width: '22px', height: '22px' }} /> : <Menu style={{ width: '22px', height: '22px' }} />}
+              {mobileDrawerOpen ? <X style={{ width: '19px', height: '19px' }} /> : <Menu style={{ width: '19px', height: '19px' }} />}
             </button>
           </div>
 
@@ -390,7 +395,7 @@ export default function Navigation() {
       {mobileDrawerOpen && (
         <div style={{
           position: 'fixed',
-          top: '64px',
+          top: 'var(--nav-top-mobile-height)',
           left: 0,
           right: 0,
           bottom: 0,
@@ -405,22 +410,24 @@ export default function Navigation() {
         >
           <div 
             style={{
-              width: '280px',
+              width: '270px',
+              maxWidth: '82vw',
               height: '100%',
               background: 'var(--bg-glass)',
-              borderRight: '1px solid var(--border-color)',
-              padding: '20px 16px',
+              borderInlineEnd: '1px solid var(--border-color)',
+              padding: '16px 14px calc(var(--nav-bottom-height) + 16px) 14px',
               display: 'flex',
               flexDirection: 'column',
-              gap: '16px',
-              boxShadow: '4px 0 24px rgba(0, 0, 0, 0.4)'
+              gap: '14px',
+              boxShadow: '4px 0 24px rgba(0, 0, 0, 0.4)',
+              overflowY: 'auto'
             }}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Status card */}
             <div className="glass-card" style={{ padding: '12px 14px' }}>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Router Status</div>
-              <div style={{ fontSize: '0.9rem', fontWeight: '700', color: 'var(--text-main)', marginTop: '2px' }}>
+              <div style={{ fontSize: '0.9rem', fontWeight: '700', color: 'var(--text-main)', marginTop: '2px', wordBreak: 'break-all' }}>
                 {session ? session.host : 'Not Connected'}
               </div>
               <div style={{ fontSize: '0.75rem', color: session ? 'var(--accent-emerald)' : 'var(--accent-rose)', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
@@ -430,16 +437,16 @@ export default function Navigation() {
             </div>
 
             {/* Links */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <Link 
                 href="/dashboard"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: '10px',
-                  padding: '12px 14px',
+                  padding: '10px 12px',
                   borderRadius: '10px',
-                  fontSize: '0.95rem',
+                  fontSize: '0.92rem',
                   fontWeight: '600',
                   color: isActive('/dashboard') ? 'var(--accent-cyan)' : 'var(--text-main)',
                   background: isActive('/dashboard') ? 'rgba(6, 182, 212, 0.15)' : 'transparent',
@@ -456,9 +463,9 @@ export default function Navigation() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '10px',
-                  padding: '12px 14px',
+                  padding: '10px 12px',
                   borderRadius: '10px',
-                  fontSize: '0.95rem',
+                  fontSize: '0.92rem',
                   fontWeight: '600',
                   color: isActive('/users') ? 'var(--accent-cyan)' : 'var(--text-main)',
                   background: isActive('/users') ? 'rgba(6, 182, 212, 0.15)' : 'transparent',
@@ -475,9 +482,9 @@ export default function Navigation() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '10px',
-                  padding: '12px 14px',
+                  padding: '10px 12px',
                   borderRadius: '10px',
-                  fontSize: '0.95rem',
+                  fontSize: '0.92rem',
                   fontWeight: '600',
                   color: isActive('/settings') ? 'var(--accent-cyan)' : 'var(--text-main)',
                   background: isActive('/settings') ? 'rgba(6, 182, 212, 0.15)' : 'transparent',
@@ -485,18 +492,18 @@ export default function Navigation() {
                 }}
               >
                 <Settings style={{ width: '18px', height: '18px', color: 'var(--accent-amber)' }} />
-                Settings & Database
+                Settings & Appearance
               </Link>
             </div>
 
             {/* Action buttons inside drawer */}
-            <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '1px solid var(--border-color)', paddingTop: '16px' }}>
+            <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', borderTop: '1px solid var(--border-color)', paddingTop: '14px' }}>
               {session && (
                 <button
                   onClick={handleReloadDatabase}
                   disabled={syncing}
                   className="btn btn-outline-cyan"
-                  style={{ width: '100%', padding: '10px', fontSize: '0.88rem' }}
+                  style={{ width: '100%', padding: '9px', fontSize: '0.86rem' }}
                 >
                   <RefreshCw style={{ width: '15px', height: '15px', animation: syncing ? 'spin 1s linear infinite' : 'none' }} />
                   {syncing ? 'Reloading sqldb...' : syncMsg || 'Reload Database'}
@@ -507,7 +514,7 @@ export default function Navigation() {
                 <button
                   onClick={handleLogout}
                   className="btn btn-danger"
-                  style={{ width: '100%', padding: '10px', fontSize: '0.88rem' }}
+                  style={{ width: '100%', padding: '9px', fontSize: '0.86rem' }}
                 >
                   <LogOut style={{ width: '16px', height: '16px' }} />
                   Logout
@@ -516,7 +523,7 @@ export default function Navigation() {
                 <Link
                   href="/login"
                   className="btn btn-primary"
-                  style={{ width: '100%', padding: '10px', fontSize: '0.88rem' }}
+                  style={{ width: '100%', padding: '9px', fontSize: '0.86rem' }}
                 >
                   <LogIn style={{ width: '16px', height: '16px' }} />
                   Connect Router
@@ -528,91 +535,42 @@ export default function Navigation() {
         </div>
       )}
 
-      {/* Fixed Mobile Bottom Action Bar (One-Thumb Quick Navigation) */}
-      <nav 
-        className="mobile-only" 
-        style={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          height: '60px',
-          background: 'var(--bg-glass)',
-          backdropFilter: 'blur(16px)',
-          WebkitBackdropFilter: 'blur(16px)',
-          borderTop: '1px solid var(--border-color)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-around',
-          zIndex: 80,
-          boxShadow: '0 -4px 20px rgba(0, 0, 0, 0.15)'
-        }}
-      >
+      {/* Fixed Mobile Bottom Action Bar (Density-Aware & Compact) */}
+      <nav className="mobile-only mobile-bottom-nav">
         <Link 
           href="/dashboard"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '3px',
-            color: isActive('/dashboard') ? 'var(--accent-cyan)' : 'var(--text-dim)',
-            fontSize: '0.7rem',
-            fontWeight: '600'
-          }}
+          className="mobile-bottom-nav-item"
+          style={{ color: isActive('/dashboard') ? 'var(--accent-cyan)' : 'var(--text-dim)' }}
         >
-          <LayoutDashboard style={{ width: '20px', height: '20px' }} />
-          Dashboard
+          <LayoutDashboard style={{ width: '18px', height: '18px' }} />
+          <span className="mobile-bottom-nav-label">Dashboard</span>
         </Link>
 
         <Link 
           href="/users"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '3px',
-            color: isActive('/users') ? 'var(--accent-cyan)' : 'var(--text-dim)',
-            fontSize: '0.7rem',
-            fontWeight: '600'
-          }}
+          className="mobile-bottom-nav-item"
+          style={{ color: isActive('/users') ? 'var(--accent-cyan)' : 'var(--text-dim)' }}
         >
-          <Users style={{ width: '20px', height: '20px' }} />
-          Users
+          <Users style={{ width: '18px', height: '18px' }} />
+          <span className="mobile-bottom-nav-label">Users</span>
         </Link>
 
         <Link 
           href="/settings"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '3px',
-            color: isActive('/settings') ? 'var(--accent-cyan)' : 'var(--text-dim)',
-            fontSize: '0.7rem',
-            fontWeight: '600'
-          }}
+          className="mobile-bottom-nav-item"
+          style={{ color: isActive('/settings') ? 'var(--accent-cyan)' : 'var(--text-dim)' }}
         >
-          <Settings style={{ width: '20px', height: '20px' }} />
-          Settings
+          <Settings style={{ width: '18px', height: '18px' }} />
+          <span className="mobile-bottom-nav-label">Settings</span>
         </Link>
 
         <button 
           onClick={() => setMobileDrawerOpen(!mobileDrawerOpen)}
-          style={{
-            background: 'transparent',
-            border: 'none',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '3px',
-            color: mobileDrawerOpen ? 'var(--accent-cyan)' : 'var(--text-dim)',
-            fontSize: '0.7rem',
-            fontWeight: '600',
-            cursor: 'pointer'
-          }}
+          className="mobile-bottom-nav-item"
+          style={{ color: mobileDrawerOpen ? 'var(--accent-cyan)' : 'var(--text-dim)' }}
         >
-          <SlidersHorizontal style={{ width: '20px', height: '20px' }} />
-          Menu
+          <SlidersHorizontal style={{ width: '18px', height: '18px' }} />
+          <span className="mobile-bottom-nav-label">Menu</span>
         </button>
       </nav>
     </>

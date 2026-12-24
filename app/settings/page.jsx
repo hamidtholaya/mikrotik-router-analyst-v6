@@ -18,9 +18,23 @@ import {
   Wifi,
   Upload,
   FolderDown,
-  LayoutDashboard
+  LayoutDashboard,
+  Palette,
+  RotateCcw
 } from 'lucide-react';
 import { apiFetch, isNativeMobile, getApiBaseUrl, setApiBaseUrl, exportAndSaveFile } from '../lib/apiClient';
+import {
+  DEFAULT_UI_PREFS,
+  FONT_OPTIONS,
+  DENSITY_OPTIONS,
+  SCALE_OPTIONS,
+  DIRECTION_OPTIONS,
+  BOTTOM_NAV_OPTIONS,
+  HEADER_MODE_OPTIONS,
+  loadUiPreferences,
+  saveUiPreferences
+} from '../lib/ui-preferences';
+import { clearQueryCache } from '../lib/query-queue';
 
 export default function SettingsPage() {
   const [activeDb, setActiveDb] = useState(null);
@@ -36,6 +50,7 @@ export default function SettingsPage() {
   const [backendUrl, setBackendUrlState] = useState('');
   const [isMobileEnv, setIsMobileEnv] = useState(false);
   const [urlSavedMessage, setUrlSavedMessage] = useState(false);
+  const [uiPrefs, setUiPrefs] = useState(DEFAULT_UI_PREFS);
   const fileInputRef = useRef(null);
   const configFileInputRef = useRef(null);
 
@@ -43,7 +58,18 @@ export default function SettingsPage() {
     fetchData();
     setIsMobileEnv(isNativeMobile());
     setBackendUrlState(getApiBaseUrl());
+    setUiPrefs(loadUiPreferences());
   }, []);
+
+  const updateUiPref = (key, value) => {
+    const next = saveUiPreferences({ [key]: value });
+    setUiPrefs(next);
+  };
+
+  const resetUiPrefs = () => {
+    const next = saveUiPreferences(DEFAULT_UI_PREFS);
+    setUiPrefs(next);
+  };
 
   const fetchData = async () => {
     setLoading(true);
@@ -83,6 +109,7 @@ export default function SettingsPage() {
       const data = await res.json();
 
       if (data.success) {
+        clearQueryCache();
         setMessage('Successfully downloaded user-manager/sqldb and replaced userman_active.db');
         if (data.activeDb) setActiveDb(data.activeDb);
       } else {
@@ -140,6 +167,7 @@ export default function SettingsPage() {
         });
         const data = await res.json();
         if (data.success) {
+          clearQueryCache();
           setMessage(`Successfully imported "${file.name}" as active database!`);
           if (data.activeDb) setActiveDb(data.activeDb);
         } else {
@@ -269,75 +297,211 @@ export default function SettingsPage() {
   };
 
   return (
-    <div style={{ maxWidth: '1000px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '28px' }}>
+    <div style={{ maxWidth: '1000px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 'var(--section-gap)' }}>
       
       {/* Header */}
       <div>
-        <h1 style={{ fontSize: '2rem', fontWeight: '700', color: 'var(--text-main)', marginBottom: '6px' }}>
-          Database & App Settings
+        <h1 style={{ fontSize: '1.55rem', fontWeight: '700', color: 'var(--text-main)', marginBottom: '4px' }}>
+          App & Database Settings
         </h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>
-          Manage local User Manager <code style={{ color: 'var(--accent-cyan)' }}>user-manager/sqldb</code> active files and timestamped backups.
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+          Customize typography, layout density, and manage local <code style={{ color: 'var(--accent-cyan)' }}>userman_active.db</code> &amp; backups.
         </p>
       </div>
 
       {/* Notifications */}
       {message && (
         <div style={{
-          background: 'rgba(16, 185, 129, 0.1)',
-          border: '1px solid rgba(16, 185, 129, 0.3)',
+          background: 'rgba(16, 185, 129, 0.12)',
+          border: '1px solid rgba(16, 185, 129, 0.35)',
           borderRadius: 'var(--radius-md)',
-          padding: '14px 18px',
-          color: '#6ee7b7',
+          padding: '11px 14px',
+          color: 'var(--accent-emerald)',
+          fontWeight: '600',
+          fontSize: '0.85rem',
           display: 'flex',
           alignItems: 'center',
           gap: '10px'
         }}>
-          <CheckCircle2 style={{ width: '18px', height: '18px', color: 'var(--accent-emerald)' }} />
+          <CheckCircle2 style={{ width: '17px', height: '17px', color: 'var(--accent-emerald)', flexShrink: 0 }} />
           <div>{message}</div>
         </div>
       )}
 
       {error && (
         <div style={{
-          background: 'rgba(244, 63, 94, 0.1)',
-          border: '1px solid rgba(244, 63, 94, 0.3)',
+          background: 'rgba(244, 63, 94, 0.12)',
+          border: '1px solid rgba(244, 63, 94, 0.35)',
           borderRadius: 'var(--radius-md)',
-          padding: '14px 18px',
-          color: '#fca5a5',
+          padding: '11px 14px',
+          color: 'var(--accent-rose)',
+          fontWeight: '600',
+          fontSize: '0.85rem',
           display: 'flex',
           alignItems: 'center',
           gap: '10px'
         }}>
-          <AlertCircle style={{ width: '18px', height: '18px', color: 'var(--accent-rose)' }} />
+          <AlertCircle style={{ width: '17px', height: '17px', color: 'var(--accent-rose)', flexShrink: 0 }} />
           <div>{error}</div>
         </div>
       )}
 
       {/* Grid panels */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 'var(--section-gap)' }}>
+
+        {/* Appearance & Interface Preferences Card */}
+        <div className="glass-panel" style={{ borderRadius: 'var(--radius-lg)', padding: '18px', display: 'flex', flexDirection: 'column', gap: '16px', gridColumn: '1 / -1' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px', gap: '10px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <Palette style={{ color: 'var(--accent-cyan)', width: '20px', height: '20px' }} />
+              <h2 style={{ fontSize: '1.08rem', fontWeight: '700', color: 'var(--text-main)' }}>Appearance &amp; Mobile Interface</h2>
+            </div>
+            <button
+              type="button"
+              onClick={resetUiPrefs}
+              className="btn btn-secondary"
+              style={{ padding: '5px 10px', fontSize: '0.74rem', gap: '5px' }}
+              title="Reset interface settings to defaults"
+            >
+              <RotateCcw style={{ width: '12px', height: '12px' }} />
+              Reset Defaults
+            </button>
+          </div>
+
+          <div className="form-grid-2">
+            {/* Arabic / Default Font */}
+            <div>
+              <label className="label-text">Default Font (Offline Bundled)</label>
+              <div className="form-grid-2-compact">
+                {FONT_OPTIONS.map(f => (
+                  <button
+                    key={f.key}
+                    type="button"
+                    className={`segmented-btn ${uiPrefs.fontFamily === f.key ? 'is-active' : ''}`}
+                    onClick={() => updateUiPref('fontFamily', f.key)}
+                    style={{ flexDirection: 'column', alignItems: 'flex-start', padding: '7px 9px', gap: '2px', textAlign: 'start' }}
+                  >
+                    <span style={{ fontSize: '0.76rem', fontWeight: '700' }}>{f.label}</span>
+                    <span style={{ fontSize: '0.68rem', opacity: 0.78, fontWeight: '500' }}>{f.sample}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* UI Density */}
+            <div>
+              <label className="label-text">UI Density (Paddings &amp; Margins)</label>
+              <div className="form-grid-3" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+                {DENSITY_OPTIONS.map(d => (
+                  <button
+                    key={d.key}
+                    type="button"
+                    className={`segmented-btn ${uiPrefs.density === d.key ? 'is-active' : ''}`}
+                    onClick={() => updateUiPref('density', d.key)}
+                    style={{ flexDirection: 'column', padding: '7px 6px', gap: '2px' }}
+                  >
+                    <span style={{ fontSize: '0.76rem', fontWeight: '700' }}>{d.label}</span>
+                    <span style={{ fontSize: '0.64rem', opacity: 0.75, fontWeight: '500' }}>{d.desc}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Text Scale */}
+            <div>
+              <label className="label-text">Text Scale</label>
+              <div className="segmented-group">
+                {SCALE_OPTIONS.map(s => (
+                  <button
+                    key={s.key}
+                    type="button"
+                    className={`segmented-btn ${uiPrefs.fontScale === s.key ? 'is-active' : ''}`}
+                    onClick={() => updateUiPref('fontScale', s.key)}
+                    style={{ fontSize: '0.76rem' }}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* App Direction */}
+            <div>
+              <label className="label-text">App Direction (RTL / LTR)</label>
+              <div className="form-grid-2-compact">
+                {DIRECTION_OPTIONS.map(dir => (
+                  <button
+                    key={dir.key}
+                    type="button"
+                    className={`segmented-btn ${uiPrefs.appDir === dir.key ? 'is-active' : ''}`}
+                    onClick={() => updateUiPref('appDir', dir.key)}
+                    style={{ fontSize: '0.76rem' }}
+                  >
+                    {dir.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Mobile Bottom Navigation Style */}
+            <div>
+              <label className="label-text">Mobile Bottom Nav Bar</label>
+              <div className="segmented-group">
+                {BOTTOM_NAV_OPTIONS.map(opt => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    className={`segmented-btn ${uiPrefs.bottomNavStyle === opt.key ? 'is-active' : ''}`}
+                    onClick={() => updateUiPref('bottomNavStyle', opt.key)}
+                    style={{ fontSize: '0.75rem' }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Dashboard Top Header Style */}
+            <div>
+              <label className="label-text">Dashboard Top Bar</label>
+              <div className="form-grid-2-compact">
+                {HEADER_MODE_OPTIONS.map(opt => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    className={`segmented-btn ${uiPrefs.dashboardHeaderMode === opt.key ? 'is-active' : ''}`}
+                    onClick={() => updateUiPref('dashboardHeaderMode', opt.key)}
+                    style={{ fontSize: '0.75rem' }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
         
         {/* Active Database Card (Fixed Filename) */}
-        <div className="glass-panel" style={{ borderRadius: 'var(--radius-lg)', padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '14px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Database style={{ color: 'var(--accent-cyan)', width: '22px', height: '22px' }} />
-              <h2 style={{ fontSize: '1.15rem', fontWeight: '600', color: 'var(--text-main)' }}>Active Local Database</h2>
+        <div className="glass-panel" style={{ borderRadius: 'var(--radius-lg)', padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Database style={{ color: 'var(--accent-cyan)', width: '20px', height: '20px' }} />
+              <h2 style={{ fontSize: '1.08rem', fontWeight: '700', color: 'var(--text-main)' }}>Active Local Database</h2>
             </div>
             <span className="badge badge-success">Fixed Contract</span>
           </div>
 
-          <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+          <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
             This is the main fixed file (<code style={{ color: 'var(--accent-cyan)' }}>data/userman_active.db</code>) that all user management, hotspot, and profile pages read from.
           </p>
 
-          <div className="glass-card" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
+          <div className="glass-card" style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', gap: '8px' }}>
               <span style={{ color: 'var(--text-dim)' }}>File Name:</span>
               <span style={{ color: 'var(--text-main)', fontFamily: 'var(--font-mono)' }}>userman_active.db</span>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', gap: '8px' }}>
               <span style={{ color: 'var(--text-dim)' }}>File Status:</span>
               <span style={{ color: activeDb && activeDb.exists ? 'var(--accent-emerald)' : 'var(--accent-rose)', fontWeight: '600' }}>
                 {activeDb && activeDb.exists ? 'Present & Ready' : 'Not Synced Yet'}
@@ -346,14 +510,14 @@ export default function SettingsPage() {
 
             {activeDb && activeDb.exists && (
               <>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', gap: '8px' }}>
                   <span style={{ color: 'var(--text-dim)' }}>File Size:</span>
                   <span style={{ color: 'var(--text-main)' }}>{activeDb.sizeFormatted}</span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', gap: '8px' }}>
                   <span style={{ color: 'var(--text-dim)' }}>Last Synced:</span>
-                  <span style={{ color: 'var(--text-muted)' }}>{new Date(activeDb.lastModified).toLocaleString()}</span>
+                  <span style={{ color: 'var(--text-muted)', textAlign: 'end' }}>{new Date(activeDb.lastModified).toLocaleString()}</span>
                 </div>
               </>
             )}
@@ -418,16 +582,16 @@ export default function SettingsPage() {
         </div>
 
         {/* Timestamped Backup Card */}
-        <div className="glass-panel" style={{ borderRadius: 'var(--radius-lg)', padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '14px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <HardDrive style={{ color: 'var(--accent-purple)', width: '22px', height: '22px' }} />
-              <h2 style={{ fontSize: '1.15rem', fontWeight: '600', color: '#fff' }}>Timestamped Backups</h2>
+        <div className="glass-panel" style={{ borderRadius: 'var(--radius-lg)', padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <HardDrive style={{ color: 'var(--accent-purple)', width: '20px', height: '20px' }} />
+              <h2 style={{ fontSize: '1.08rem', fontWeight: '700', color: 'var(--text-main)' }}>Timestamped Backups</h2>
             </div>
             <span className="badge badge-warning">{backups.length} Saved</span>
           </div>
 
-          <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+          <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
             Create point-in-time snapshot backups of <code style={{ color: 'var(--accent-purple)' }}>user-manager/sqldb</code> saved on your phone.
           </p>
 
@@ -435,7 +599,7 @@ export default function SettingsPage() {
             onClick={handleCreateBackup}
             disabled={backingUp}
             className="btn btn-secondary"
-            style={{ width: '100%', borderColor: 'var(--accent-purple)', color: '#fff' }}
+            style={{ width: '100%', borderColor: 'var(--accent-purple)', color: 'var(--text-main)' }}
           >
             {backingUp ? (
               <>
@@ -453,10 +617,10 @@ export default function SettingsPage() {
           {/* Backup History List */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '200px', overflowY: 'auto' }}>
             {backups.map((item, idx) => (
-              <div key={idx} className="glass-card" style={{ padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.8rem' }}>
+              <div key={idx} className="glass-card" style={{ padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.8rem', gap: '8px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
                   <FileText style={{ width: '14px', height: '14px', color: 'var(--accent-cyan)', flexShrink: 0 }} />
-                  <span style={{ fontFamily: 'var(--font-mono)', color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.filename}</span>
+                  <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.filename}</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                   <span style={{ color: 'var(--text-dim)' }}>{item.sizeFormatted}</span>
@@ -481,7 +645,7 @@ export default function SettingsPage() {
             ))}
 
             {backups.length === 0 && (
-              <div style={{ textAlign: 'center', padding: '16px', color: 'var(--text-dim)', fontSize: '0.82rem' }}>
+              <div style={{ textAlign: 'center', padding: '14px', color: 'var(--text-dim)', fontSize: '0.82rem' }}>
                 No timestamped backups created yet.
               </div>
             )}
@@ -490,33 +654,33 @@ export default function SettingsPage() {
         </div>
 
         {/* Dashboard Configurations (configs.json) Card */}
-        <div className="glass-panel" style={{ borderRadius: 'var(--radius-lg)', padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '14px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <LayoutDashboard style={{ color: 'var(--accent-cyan)', width: '22px', height: '22px' }} />
-              <h2 style={{ fontSize: '1.15rem', fontWeight: '600', color: 'var(--text-main)' }}>Dashboard Configurations</h2>
+        <div className="glass-panel" style={{ borderRadius: 'var(--radius-lg)', padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <LayoutDashboard style={{ color: 'var(--accent-cyan)', width: '20px', height: '20px' }} />
+              <h2 style={{ fontSize: '1.08rem', fontWeight: '700', color: 'var(--text-main)' }}>Dashboard Configurations</h2>
             </div>
             <span className="badge badge-success">configs.json</span>
           </div>
 
-          <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-            Export and import all your dashboard tabs, custom widgets, SQL queries, and color themes. Back up your layout or easily transfer it between devices.
+          <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+            Export and import all your dashboard tabs, layout presets, custom widgets, SQL queries, and color themes.
           </p>
 
-          <div className="glass-card" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
+          <div className="glass-card" style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
               <span style={{ color: 'var(--text-dim)' }}>Config File:</span>
               <span style={{ color: 'var(--text-main)', fontFamily: 'var(--font-mono)' }}>data/configs.json</span>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
               <span style={{ color: 'var(--text-dim)' }}>Scope:</span>
-              <span style={{ color: 'var(--accent-cyan)', fontWeight: '600' }}>All Dashboards & Widgets</span>
+              <span style={{ color: 'var(--accent-cyan)', fontWeight: '600' }}>All Dashboards &amp; Widgets</span>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
               <span style={{ color: 'var(--text-dim)' }}>Compatibility:</span>
-              <span style={{ color: 'var(--accent-emerald)', fontWeight: '600' }}>Web & Mobile App</span>
+              <span style={{ color: 'var(--accent-emerald)', fontWeight: '600' }}>Web &amp; Mobile App</span>
             </div>
           </div>
 
@@ -528,12 +692,12 @@ export default function SettingsPage() {
             style={{ display: 'none' }}
           />
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginTop: 'auto' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: 'auto' }}>
             <button
               onClick={handleExportConfigsJson}
               disabled={exportingConfig || importingConfig}
               className="btn btn-secondary"
-              style={{ fontSize: '0.85rem', padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+              style={{ fontSize: '0.82rem', padding: '9px 10px' }}
               title="Download configs.json backup file"
             >
               {exportingConfig ? (
@@ -548,7 +712,7 @@ export default function SettingsPage() {
               onClick={() => configFileInputRef.current?.click()}
               disabled={importingConfig || exportingConfig}
               className="btn btn-primary"
-              style={{ fontSize: '0.85rem', padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+              style={{ fontSize: '0.82rem', padding: '9px 10px' }}
               title="Import a configs.json file from storage"
             >
               {importingConfig ? (
@@ -562,18 +726,18 @@ export default function SettingsPage() {
         </div>
 
         {/* Mobile & Network Server Card */}
-        <div className="glass-panel" style={{ borderRadius: 'var(--radius-lg)', padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px', gridColumn: '1 / -1' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '14px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Smartphone style={{ color: 'var(--accent-emerald)', width: '22px', height: '22px' }} />
-              <h2 style={{ fontSize: '1.15rem', fontWeight: '600', color: 'var(--text-main)' }}>Mobile & Network Connection</h2>
+        <div className="glass-panel" style={{ borderRadius: 'var(--radius-lg)', padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px', gridColumn: '1 / -1' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Smartphone style={{ color: 'var(--accent-emerald)', width: '20px', height: '20px' }} />
+              <h2 style={{ fontSize: '1.08rem', fontWeight: '700', color: 'var(--text-main)' }}>Mobile &amp; Network Connection</h2>
             </div>
             <span className={`badge ${isMobileEnv ? 'badge-success' : 'badge-warning'}`}>
               {isMobileEnv ? 'Capacitor Android Native' : 'Web Browser Mode'}
             </span>
           </div>
 
-          <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+          <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
             {isMobileEnv ? (
               <>Running in <strong>100% Standalone Native Mode</strong>. Your phone communicates directly with MikroTik via raw TCP sockets (port 8728) and syncs <code style={{ color: 'var(--accent-cyan)' }}>user-manager/sqldb</code> via FTP directly into device storage with on-device SQLite. No PC server required.</>
             ) : (
@@ -581,42 +745,35 @@ export default function SettingsPage() {
             )}
           </p>
 
-          <form onSubmit={handleSaveBackendUrl} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <form onSubmit={handleSaveBackendUrl} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <label style={{ fontSize: '0.82rem', fontWeight: '600', color: 'var(--text-muted)' }}>
-                Optional Custom Server Relay (Leave blank for direct standalone mode)
+              <label className="label-text" style={{ marginBottom: 0 }}>
+                Optional Custom Server Relay (Leave blank for standalone mode)
               </label>
-              <div style={{ display: 'flex', gap: '10px' }}>
-                <div style={{ position: 'relative', flex: 1 }}>
-                  <Globe style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', width: '16px', height: '16px', color: 'var(--text-dim)' }} />
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+                  <Globe style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', width: '15px', height: '15px', color: 'var(--text-dim)' }} />
                   <input
                     type="text"
+                    className="input-field"
                     value={backendUrl}
                     onChange={(e) => setBackendUrlState(e.target.value)}
                     placeholder="Leave blank for Direct Standalone Phone Mode"
                     style={{
-                      width: '100%',
-                      padding: '10px 14px 10px 38px',
-                      background: 'rgba(255, 255, 255, 0.05)',
-                      border: '1px solid var(--border-color)',
-                      borderRadius: 'var(--radius-md)',
-                      color: 'var(--text-main)',
-                      fontSize: '0.9rem',
+                      paddingLeft: '36px',
+                      fontSize: '0.85rem',
                       fontFamily: 'var(--font-mono)'
                     }}
                   />
                 </div>
-                <button type="submit" className="btn btn-primary" style={{ padding: '0 20px', whiteSpace: 'nowrap' }}>
+                <button type="submit" className="btn btn-primary" style={{ padding: '0 16px', whiteSpace: 'nowrap' }}>
                   Save
                 </button>
               </div>
-              <span style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>
-                Leave blank to run 100% standalone directly on your mobile device.
-              </span>
             </div>
 
             {urlSavedMessage && (
-              <div style={{ color: 'var(--accent-emerald)', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ color: 'var(--accent-emerald)', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600' }}>
                 <CheckCircle2 style={{ width: '14px', height: '14px' }} />
                 Server endpoint saved successfully!
               </div>

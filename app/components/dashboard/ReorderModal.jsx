@@ -58,114 +58,102 @@ export default function ReorderModal({ isOpen, items: initialItems, onClose, onS
   };
 
   return (
-    <div style={{
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      background: 'rgba(0, 0, 0, 0.75)',
-      backdropFilter: 'blur(8px)',
-      zIndex: 1000,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '20px'
-    }}>
-      <div className="glass-panel" style={{
-        borderRadius: 'var(--radius-xl)',
-        maxWidth: '560px',
-        width: '100%',
-        maxHeight: '85vh',
-        overflowY: 'auto',
-        border: '1px solid var(--border-active)',
-        boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
-        display: 'flex',
-        flexDirection: 'column'
-      }}>
-        
+    <div className="modal-overlay" onClick={onClose}>
+      <div
+        className="glass-panel modal-dialog"
+        style={{ maxWidth: '560px' }}
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
-        <div style={{
-          padding: '20px 24px',
-          borderBottom: '1px solid var(--border-color)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div className="modal-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
             <div style={{
-              width: '36px',
-              height: '36px',
+              width: '34px',
+              height: '34px',
               borderRadius: '10px',
               background: 'rgba(6, 182, 212, 0.15)',
               border: '1px solid rgba(6, 182, 212, 0.3)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--accent-cyan)'
+              color: 'var(--accent-cyan)',
+              flexShrink: 0
             }}>
-              <ArrowUpDown style={{ width: '20px', height: '20px' }} />
+              <ArrowUpDown style={{ width: '18px', height: '18px' }} />
             </div>
-            <div>
-              <h2 style={{ fontSize: '1.2rem', fontWeight: '700', color: 'var(--text-main)' }}>Reorder Dashboard Items</h2>
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-dim)' }}>Arrange the display order of your widgets</p>
+            <div style={{ minWidth: 0 }}>
+              <h2 style={{ fontSize: '1.08rem', fontWeight: '700', color: 'var(--text-main)' }}>Reorder Dashboard Items</h2>
+              <p style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Arrange the display order of your widgets</p>
             </div>
           </div>
 
           <button 
+            type="button"
             onClick={onClose}
             style={{
-              background: 'transparent',
+              background: 'rgba(125,125,125,0.1)',
               border: 'none',
               color: 'var(--text-muted)',
               cursor: 'pointer',
               padding: '6px',
-              borderRadius: '6px'
+              borderRadius: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0
             }}
           >
-            <X style={{ width: '20px', height: '20px' }} />
+            <X style={{ width: '18px', height: '18px' }} />
           </button>
         </div>
 
         {/* List Body */}
-        <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '420px', overflowY: 'auto' }}>
+        <div className="modal-body" style={{ gap: '8px' }}>
           {items.map((item, idx) => (
             <div 
               key={item.id} 
               className="glass-card" 
               style={{
-                padding: '12px 16px',
+                padding: '10px 12px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
+                gap: '10px',
                 border: '1px solid var(--border-color)'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <GripVertical style={{ width: '18px', height: '18px', color: 'var(--text-dim)', cursor: 'grab' }} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+                <GripVertical style={{ width: '16px', height: '16px', color: 'var(--text-dim)', flexShrink: 0 }} />
                 
                 <div style={{
-                  width: '28px',
-                  height: '28px',
+                  width: '26px',
+                  height: '26px',
                   borderRadius: '50%',
                   background: 'rgba(6, 182, 212, 0.1)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '0.75rem',
+                  fontSize: '0.74rem',
                   fontWeight: '700',
-                  color: 'var(--accent-cyan)'
+                  color: 'var(--accent-cyan)',
+                  flexShrink: 0
                 }}>
                   {idx + 1}
                 </div>
 
-                <div>
-                  <div style={{ fontWeight: '600', fontSize: '0.95rem', color: 'var(--text-main)' }}>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontWeight: '600', fontSize: '0.9rem', color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {item.name}
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-                    <span className="badge badge-success" style={{ fontSize: '0.65rem', padding: '1px 6px' }}>
-                      {item.type === 'stat_card' ? 'Stat Card' : item.type === 'table' ? 'Table' : `${item.chartType || 'Bar'} Chart`}
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px', flexWrap: 'wrap' }}>
+                    <span className="badge badge-success" style={{ fontSize: '0.62rem', padding: '1px 6px' }}>
+                      {item.type === 'stat_card'
+                        ? 'Stat Card'
+                        : item.type === 'table'
+                          ? 'Table'
+                          : item.type === 'section_divider'
+                            ? 'Section'
+                            : `${item.chartType || 'Bar'} Chart`}
                     </span>
                     <span>&bull;</span>
                     <span>{item.size === 'full' ? 'Full Width' : item.size === 'third' ? '1/3 Width' : 'Half Width'}</span>
@@ -174,22 +162,24 @@ export default function ReorderModal({ isOpen, items: initialItems, onClose, onS
               </div>
 
               {/* Move Controls */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
                 <button
+                  type="button"
                   onClick={() => handleMoveUp(idx)}
                   disabled={idx === 0}
                   className="btn btn-secondary"
-                  style={{ padding: '6px 10px', fontSize: '0.8rem', opacity: idx === 0 ? 0.3 : 1 }}
+                  style={{ padding: '6px 9px', fontSize: '0.8rem', opacity: idx === 0 ? 0.3 : 1 }}
                   title="Move Up"
                 >
                   <ArrowUp style={{ width: '14px', height: '14px' }} />
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => handleMoveDown(idx)}
                   disabled={idx === items.length - 1}
                   className="btn btn-secondary"
-                  style={{ padding: '6px 10px', fontSize: '0.8rem', opacity: idx === items.length - 1 ? 0.3 : 1 }}
+                  style={{ padding: '6px 9px', fontSize: '0.8rem', opacity: idx === items.length - 1 ? 0.3 : 1 }}
                   title="Move Down"
                 >
                   <ArrowDown style={{ width: '14px', height: '14px' }} />
@@ -206,18 +196,12 @@ export default function ReorderModal({ isOpen, items: initialItems, onClose, onS
         </div>
 
         {/* Footer Actions */}
-        <div style={{
-          padding: '16px 24px',
-          borderTop: '1px solid var(--border-color)',
-          display: 'flex',
-          justifyContent: 'flex-end',
-          gap: '12px'
-        }}>
-          <button onClick={onClose} disabled={saving} className="btn btn-secondary">
+        <div className="modal-footer">
+          <button type="button" onClick={onClose} disabled={saving} className="btn btn-secondary">
             Cancel
           </button>
 
-          <button onClick={handleSave} disabled={saving || items.length === 0} className="btn btn-primary">
+          <button type="button" onClick={handleSave} disabled={saving || items.length === 0} className="btn btn-primary">
             {saving ? (
               <>
                 <Loader2 style={{ width: '15px', height: '15px', animation: 'spin 1s linear infinite' }} />

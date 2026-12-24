@@ -14,33 +14,24 @@ export default function ConfirmDeleteTabModal({
   const widgetCount = dashboard.items ? dashboard.items.length : 0;
 
   return (
-    <div style={{
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      background: 'rgba(0, 0, 0, 0.75)',
-      backdropFilter: 'blur(8px)',
-      zIndex: 2200,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '20px'
-    }}>
-      <div className="glass-panel" style={{
-        borderRadius: 'var(--radius-lg)',
-        maxWidth: '440px',
-        width: '100%',
-        padding: '24px',
-        border: '1px solid rgba(244, 63, 94, 0.3)',
-        boxShadow: '0 20px 50px rgba(0,0,0,0.7)',
-        textAlign: 'center',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: '16px'
-      }}>
+    <div className="modal-overlay" onClick={onClose}>
+      <div
+        className="glass-panel"
+        style={{
+          borderRadius: 'var(--radius-xl)',
+          maxWidth: '420px',
+          width: '100%',
+          padding: '22px',
+          border: '1px solid rgba(244, 63, 94, 0.35)',
+          boxShadow: '0 20px 50px rgba(0,0,0,0.7)',
+          textAlign: 'center',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '16px'
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
         
         <div style={{
           width: '52px',

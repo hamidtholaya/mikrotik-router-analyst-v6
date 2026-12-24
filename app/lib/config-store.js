@@ -42,6 +42,10 @@ function normalizeConfig(raw) {
         id: d.id || `dash_${Date.now()}`,
         name: d.name || 'Dashboard',
         icon: d.icon || 'LayoutDashboard',
+        rowAlign: d.rowAlign || 'start',
+        gridGap: d.gridGap || 'normal',
+        direction: d.direction || 'auto',
+        mobileCols: d.mobileCols || 2,
         items: (d.items || []).map(item => ({
           ...item,
           dbPath: item.dbPath || 'data/userman_active.db'
@@ -59,6 +63,10 @@ function normalizeConfig(raw) {
         id: 'dash_default',
         name: 'Main Overview',
         icon: 'LayoutDashboard',
+        rowAlign: 'start',
+        gridGap: 'normal',
+        direction: 'auto',
+        mobileCols: 2,
         items: legacyItems.length > 0 ? legacyItems : [DEFAULT_ITEM]
       }
     ]
@@ -94,12 +102,16 @@ export function getDashboardsData() {
   return readConfig();
 }
 
-export function createDashboardTab(name = 'New Dashboard', icon = 'LayoutDashboard') {
+export function createDashboardTab(name = 'New Dashboard', icon = 'LayoutDashboard', layoutOpts = {}) {
   const config = readConfig();
   const newDash = {
     id: `dash_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
     name: name.trim(),
     icon: icon || 'LayoutDashboard',
+    rowAlign: layoutOpts.rowAlign || 'start',
+    gridGap: layoutOpts.gridGap || 'normal',
+    direction: layoutOpts.direction || 'auto',
+    mobileCols: layoutOpts.mobileCols || 2,
     items: []
   };
   config.dashboards.push(newDash);
@@ -108,12 +120,16 @@ export function createDashboardTab(name = 'New Dashboard', icon = 'LayoutDashboa
   return { config, newDash };
 }
 
-export function renameDashboardTab(dashboardId, name, icon) {
+export function renameDashboardTab(dashboardId, name, icon, layoutOpts = {}) {
   const config = readConfig();
   const dash = config.dashboards.find(d => d.id === dashboardId);
   if (dash) {
     if (name) dash.name = name.trim();
     if (icon) dash.icon = icon;
+    if (layoutOpts.rowAlign !== undefined) dash.rowAlign = layoutOpts.rowAlign;
+    if (layoutOpts.gridGap !== undefined) dash.gridGap = layoutOpts.gridGap;
+    if (layoutOpts.direction !== undefined) dash.direction = layoutOpts.direction;
+    if (layoutOpts.mobileCols !== undefined) dash.mobileCols = layoutOpts.mobileCols;
     saveConfig(config);
     return { success: true, config };
   }
@@ -164,6 +180,21 @@ export function addDashboardItem(item, dashboardId) {
     color: item.color || 'cyan',
     fontSize: item.fontSize || 'standard',
     sectionStyle: item.sectionStyle || 'line',
+    // Layout & spacing presets
+    align: item.align || 'left',
+    padding: item.padding || 'normal',
+    marginTop: item.marginTop || '',
+    marginBottom: item.marginBottom || '',
+    chartHeight: item.chartHeight || 'standard',
+    mobileSize: item.mobileSize || 'full',
+    cardStyle: item.cardStyle || 'default',
+    borderRadius: item.borderRadius || 'md',
+    showHeader: item.showHeader !== undefined ? !!item.showHeader : true,
+    // Chart bar/series color options
+    barColorMode: item.barColorMode || 'single',
+    chartColor: item.chartColor || 'cyan',
+    customColor: item.customColor || '',
+    chartPalette: item.chartPalette || 'vibrant',
     createdAt: new Date().toISOString()
   };
 
@@ -200,6 +231,21 @@ export function updateDashboardItem(id, updatedData, dashboardId) {
     color: updatedData.color || dash.items[idx].color,
     fontSize: updatedData.fontSize || dash.items[idx].fontSize || 'standard',
     sectionStyle: updatedData.sectionStyle || dash.items[idx].sectionStyle || 'line',
+    // Layout & spacing presets
+    align: updatedData.align !== undefined ? updatedData.align : (dash.items[idx].align || 'left'),
+    padding: updatedData.padding !== undefined ? updatedData.padding : (dash.items[idx].padding || 'normal'),
+    marginTop: updatedData.marginTop !== undefined ? updatedData.marginTop : (dash.items[idx].marginTop || ''),
+    marginBottom: updatedData.marginBottom !== undefined ? updatedData.marginBottom : (dash.items[idx].marginBottom || ''),
+    chartHeight: updatedData.chartHeight !== undefined ? updatedData.chartHeight : (dash.items[idx].chartHeight || 'standard'),
+    mobileSize: updatedData.mobileSize !== undefined ? updatedData.mobileSize : (dash.items[idx].mobileSize || 'full'),
+    cardStyle: updatedData.cardStyle !== undefined ? updatedData.cardStyle : (dash.items[idx].cardStyle || 'default'),
+    borderRadius: updatedData.borderRadius !== undefined ? updatedData.borderRadius : (dash.items[idx].borderRadius || 'md'),
+    showHeader: updatedData.showHeader !== undefined ? !!updatedData.showHeader : (dash.items[idx].showHeader !== undefined ? dash.items[idx].showHeader : true),
+    // Chart bar/series color options
+    barColorMode: updatedData.barColorMode !== undefined ? updatedData.barColorMode : (dash.items[idx].barColorMode || 'single'),
+    chartColor: updatedData.chartColor !== undefined ? updatedData.chartColor : (dash.items[idx].chartColor || 'cyan'),
+    customColor: updatedData.customColor !== undefined ? updatedData.customColor : (dash.items[idx].customColor || ''),
+    chartPalette: updatedData.chartPalette !== undefined ? updatedData.chartPalette : (dash.items[idx].chartPalette || 'vibrant'),
     updatedAt: new Date().toISOString()
   };
 

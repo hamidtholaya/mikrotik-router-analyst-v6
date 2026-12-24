@@ -50,18 +50,15 @@ export default function DashboardTabs({
     <>
       {/* Light & Dark Adaptive Segmented Tab Bar */}
       <div 
-        className="glass-panel"
+        className="glass-panel tabs-scroll-strip"
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '6px',
+          gap: '5px',
           overflowX: 'auto',
-          padding: '6px 8px',
+          padding: '5px 6px',
           borderRadius: 'var(--radius-lg)',
-          boxShadow: '0 2px 10px rgba(0, 0, 0, 0.04)',
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none',
-          WebkitOverflowScrolling: 'touch'
+          boxShadow: '0 2px 10px rgba(0, 0, 0, 0.04)'
         }}
       >
         {dashboards.map((dash) => {
@@ -83,7 +80,7 @@ export default function DashboardTabs({
                   ? '1px solid var(--border-active)' 
                   : '1px solid transparent',
                 boxShadow: isActive ? '0 2px 8px var(--accent-cyan-glow)' : 'none',
-                padding: isActive ? '4px 6px 4px 12px' : '6px 12px',
+                padding: isActive ? '3px 5px 3px 10px' : '5px 10px',
                 transition: 'all 0.18s ease',
                 flexShrink: 0
               }}
@@ -94,24 +91,25 @@ export default function DashboardTabs({
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '8px',
+                  gap: '7px',
                   background: 'transparent',
                   border: 'none',
                   color: isActive ? 'var(--accent-cyan)' : 'var(--text-muted)',
-                  fontSize: '0.86rem',
-                  fontWeight: isActive ? '600' : '500',
+                  fontSize: '0.84rem',
+                  fontWeight: isActive ? '700' : '500',
+                  fontFamily: 'var(--font-sans)',
                   cursor: 'pointer',
-                  padding: '3px 0',
+                  padding: '2px 0',
                   whiteSpace: 'nowrap'
                 }}
               >
-                <IconComponent style={{ width: '16px', height: '16px', flexShrink: 0 }} />
+                <IconComponent style={{ width: '15px', height: '15px', flexShrink: 0 }} />
                 <span>{dash.name}</span>
 
                 {/* Item count badge: High-contrast pill */}
                 <span style={{
-                  fontSize: '0.72rem',
-                  padding: '1px 7px',
+                  fontSize: '0.7rem',
+                  padding: '1px 6px',
                   borderRadius: '10px',
                   background: isActive ? 'var(--accent-cyan)' : 'var(--bg-secondary)',
                   color: isActive ? '#ffffff' : 'var(--text-dim)',
@@ -137,15 +135,15 @@ export default function DashboardTabs({
                     border: '1px solid var(--border-active)',
                     color: 'var(--accent-cyan)',
                     borderRadius: '6px',
-                    width: '26px',
-                    height: '26px',
-                    marginLeft: '8px',
+                    width: '24px',
+                    height: '24px',
+                    marginInlineStart: '6px',
                     cursor: 'pointer',
                     padding: 0,
                     boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
                     transition: 'all 0.15s ease'
                   }}
-                  title="Dashboard options"
+                  title="Dashboard settings"
                 >
                   <MoreVertical style={{ width: '14px', height: '14px' }} />
                 </button>
@@ -160,11 +158,12 @@ export default function DashboardTabs({
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '6px',
-            padding: '7px 14px',
+            gap: '5px',
+            padding: '6px 11px',
             borderRadius: 'var(--radius-md)',
-            fontSize: '0.84rem',
-            fontWeight: '500',
+            fontSize: '0.82rem',
+            fontWeight: '600',
+            fontFamily: 'var(--font-sans)',
             background: 'transparent',
             border: '1px dashed var(--border-color)',
             color: 'var(--text-dim)',
@@ -175,7 +174,7 @@ export default function DashboardTabs({
           }}
           title="Create new dashboard tab"
         >
-          <Plus style={{ width: '15px', height: '15px' }} />
+          <Plus style={{ width: '14px', height: '14px' }} />
           <span>New Tab</span>
         </button>
       </div>
@@ -183,20 +182,7 @@ export default function DashboardTabs({
       {/* High-Z-Index Action Sheet Modal for Tab Options (ADAPTIVE TO LIGHT & DARK) */}
       {activeOptionsTab && (
         <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0, 0, 0, 0.65)',
-            backdropFilter: 'blur(8px)',
-            zIndex: 2000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '16px'
-          }}
+          className="modal-overlay"
           onClick={() => setActiveOptionsTab(null)}
         >
           <div
@@ -205,12 +191,12 @@ export default function DashboardTabs({
               borderRadius: 'var(--radius-xl)',
               maxWidth: '380px',
               width: '100%',
-              padding: '22px',
+              padding: '18px',
               border: '1px solid var(--border-active)',
               boxShadow: '0 25px 60px rgba(0, 0, 0, 0.35)',
               display: 'flex',
               flexDirection: 'column',
-              gap: '14px'
+              gap: '12px'
             }}
             onClick={(e) => e.stopPropagation()}
           >

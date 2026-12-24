@@ -32,7 +32,12 @@ export async function POST(request) {
 
     // 1. Dashboard Tab Actions
     if (body.action === 'create_dashboard') {
-      const { newDash, config } = createDashboardTab(body.name, body.icon);
+      const { newDash, config } = createDashboardTab(body.name, body.icon, {
+        rowAlign: body.rowAlign,
+        gridGap: body.gridGap,
+        direction: body.direction,
+        mobileCols: body.mobileCols
+      });
       return NextResponse.json({
         success: true,
         message: `Created dashboard "${newDash.name}".`,
@@ -43,7 +48,12 @@ export async function POST(request) {
     }
 
     if (body.action === 'rename_dashboard') {
-      const res = renameDashboardTab(body.dashboardId, body.name, body.icon);
+      const res = renameDashboardTab(body.dashboardId, body.name, body.icon, {
+        rowAlign: body.rowAlign,
+        gridGap: body.gridGap,
+        direction: body.direction,
+        mobileCols: body.mobileCols
+      });
       if (!res.success) {
         return NextResponse.json({ success: false, error: res.error }, { status: 400 });
       }
@@ -127,7 +137,20 @@ export async function POST(request) {
       xAxisCol,
       yAxisCols,
       chartMode,
-      dualAxis
+      dualAxis,
+      align,
+      padding,
+      marginTop,
+      marginBottom,
+      chartHeight,
+      mobileSize,
+      cardStyle,
+      borderRadius,
+      showHeader,
+      barColorMode,
+      chartColor,
+      customColor,
+      chartPalette
     } = body;
 
     if (!name || (!sql && type !== 'section_divider')) {
@@ -154,7 +177,20 @@ export async function POST(request) {
       xAxisCol,
       yAxisCols,
       chartMode,
-      dualAxis
+      dualAxis,
+      align,
+      padding,
+      marginTop,
+      marginBottom,
+      chartHeight,
+      mobileSize,
+      cardStyle,
+      borderRadius,
+      showHeader,
+      barColorMode,
+      chartColor,
+      customColor,
+      chartPalette
     }, dashboardId);
 
     return NextResponse.json({
@@ -192,7 +228,20 @@ export async function PUT(request) {
       xAxisCol,
       yAxisCols,
       chartMode,
-      dualAxis
+      dualAxis,
+      align,
+      padding,
+      marginTop,
+      marginBottom,
+      chartHeight,
+      mobileSize,
+      cardStyle,
+      borderRadius,
+      showHeader,
+      barColorMode,
+      chartColor,
+      customColor,
+      chartPalette
     } = body;
 
     if (!id) {
@@ -216,7 +265,20 @@ export async function PUT(request) {
       xAxisCol,
       yAxisCols,
       chartMode,
-      dualAxis
+      dualAxis,
+      align,
+      padding,
+      marginTop,
+      marginBottom,
+      chartHeight,
+      mobileSize,
+      cardStyle,
+      borderRadius,
+      showHeader,
+      barColorMode,
+      chartColor,
+      customColor,
+      chartPalette
     }, dashboardId);
 
     if (!res) {
