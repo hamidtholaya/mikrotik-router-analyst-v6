@@ -520,6 +520,19 @@ async function handleNativeRequest(endpoint, options) {
         color: body.color || 'cyan',
         fontSize: body.fontSize || 'standard',
         sectionStyle: body.sectionStyle || 'line',
+        align: body.align || 'left',
+        padding: body.padding || 'normal',
+        marginTop: body.marginTop || '',
+        marginBottom: body.marginBottom || '',
+        chartHeight: body.chartHeight || 'standard',
+        mobileSize: body.mobileSize || 'full',
+        cardStyle: body.cardStyle || 'default',
+        borderRadius: body.borderRadius || 'md',
+        showHeader: body.showHeader !== undefined ? !!body.showHeader : true,
+        barColorMode: body.barColorMode || 'single',
+        chartColor: body.chartColor || 'cyan',
+        customColor: body.customColor || '',
+        chartPalette: body.chartPalette || 'vibrant',
         createdAt: new Date().toISOString()
       };
 

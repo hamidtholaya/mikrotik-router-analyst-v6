@@ -127,7 +127,20 @@ export async function POST(request) {
       xAxisCol,
       yAxisCols,
       chartMode,
-      dualAxis
+      dualAxis,
+      align,
+      padding,
+      marginTop,
+      marginBottom,
+      chartHeight,
+      mobileSize,
+      cardStyle,
+      borderRadius,
+      showHeader,
+      barColorMode,
+      chartColor,
+      customColor,
+      chartPalette
     } = body;
 
     if (!name || (!sql && type !== 'section_divider')) {
@@ -154,7 +167,20 @@ export async function POST(request) {
       xAxisCol,
       yAxisCols,
       chartMode,
-      dualAxis
+      dualAxis,
+      align,
+      padding,
+      marginTop,
+      marginBottom,
+      chartHeight,
+      mobileSize,
+      cardStyle,
+      borderRadius,
+      showHeader,
+      barColorMode,
+      chartColor,
+      customColor,
+      chartPalette
     }, dashboardId);
 
     return NextResponse.json({
@@ -192,7 +218,20 @@ export async function PUT(request) {
       xAxisCol,
       yAxisCols,
       chartMode,
-      dualAxis
+      dualAxis,
+      align,
+      padding,
+      marginTop,
+      marginBottom,
+      chartHeight,
+      mobileSize,
+      cardStyle,
+      borderRadius,
+      showHeader,
+      barColorMode,
+      chartColor,
+      customColor,
+      chartPalette
     } = body;
 
     if (!id) {
@@ -216,7 +255,20 @@ export async function PUT(request) {
       xAxisCol,
       yAxisCols,
       chartMode,
-      dualAxis
+      dualAxis,
+      align,
+      padding,
+      marginTop,
+      marginBottom,
+      chartHeight,
+      mobileSize,
+      cardStyle,
+      borderRadius,
+      showHeader,
+      barColorMode,
+      chartColor,
+      customColor,
+      chartPalette
     }, dashboardId);
 
     if (!res) {

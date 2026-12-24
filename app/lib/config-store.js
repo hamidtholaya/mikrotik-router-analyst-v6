@@ -164,6 +164,21 @@ export function addDashboardItem(item, dashboardId) {
     color: item.color || 'cyan',
     fontSize: item.fontSize || 'standard',
     sectionStyle: item.sectionStyle || 'line',
+    // Layout & spacing presets
+    align: item.align || 'left',
+    padding: item.padding || 'normal',
+    marginTop: item.marginTop || '',
+    marginBottom: item.marginBottom || '',
+    chartHeight: item.chartHeight || 'standard',
+    mobileSize: item.mobileSize || 'full',
+    cardStyle: item.cardStyle || 'default',
+    borderRadius: item.borderRadius || 'md',
+    showHeader: item.showHeader !== undefined ? !!item.showHeader : true,
+    // Chart bar/series color options
+    barColorMode: item.barColorMode || 'single',
+    chartColor: item.chartColor || 'cyan',
+    customColor: item.customColor || '',
+    chartPalette: item.chartPalette || 'vibrant',
     createdAt: new Date().toISOString()
   };
 
@@ -200,6 +215,21 @@ export function updateDashboardItem(id, updatedData, dashboardId) {
     color: updatedData.color || dash.items[idx].color,
     fontSize: updatedData.fontSize || dash.items[idx].fontSize || 'standard',
     sectionStyle: updatedData.sectionStyle || dash.items[idx].sectionStyle || 'line',
+    // Layout & spacing presets
+    align: updatedData.align !== undefined ? updatedData.align : (dash.items[idx].align || 'left'),
+    padding: updatedData.padding !== undefined ? updatedData.padding : (dash.items[idx].padding || 'normal'),
+    marginTop: updatedData.marginTop !== undefined ? updatedData.marginTop : (dash.items[idx].marginTop || ''),
+    marginBottom: updatedData.marginBottom !== undefined ? updatedData.marginBottom : (dash.items[idx].marginBottom || ''),
+    chartHeight: updatedData.chartHeight !== undefined ? updatedData.chartHeight : (dash.items[idx].chartHeight || 'standard'),
+    mobileSize: updatedData.mobileSize !== undefined ? updatedData.mobileSize : (dash.items[idx].mobileSize || 'full'),
+    cardStyle: updatedData.cardStyle !== undefined ? updatedData.cardStyle : (dash.items[idx].cardStyle || 'default'),
+    borderRadius: updatedData.borderRadius !== undefined ? updatedData.borderRadius : (dash.items[idx].borderRadius || 'md'),
+    showHeader: updatedData.showHeader !== undefined ? !!updatedData.showHeader : (dash.items[idx].showHeader !== undefined ? dash.items[idx].showHeader : true),
+    // Chart bar/series color options
+    barColorMode: updatedData.barColorMode !== undefined ? updatedData.barColorMode : (dash.items[idx].barColorMode || 'single'),
+    chartColor: updatedData.chartColor !== undefined ? updatedData.chartColor : (dash.items[idx].chartColor || 'cyan'),
+    customColor: updatedData.customColor !== undefined ? updatedData.customColor : (dash.items[idx].customColor || ''),
+    chartPalette: updatedData.chartPalette !== undefined ? updatedData.chartPalette : (dash.items[idx].chartPalette || 'vibrant'),
     updatedAt: new Date().toISOString()
   };
 

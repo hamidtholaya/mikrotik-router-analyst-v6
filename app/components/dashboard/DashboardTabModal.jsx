@@ -83,151 +83,134 @@ export default function DashboardTabModal({
   const isRename = mode === 'rename';
 
   return (
-    <div style={{
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      background: 'rgba(0, 0, 0, 0.75)',
-      backdropFilter: 'blur(8px)',
-      zIndex: 2200,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '16px'
-    }}>
-      <div className="glass-panel" style={{
-        borderRadius: 'var(--radius-xl)',
-        maxWidth: '460px',
-        width: '100%',
-        border: '1px solid var(--border-active)',
-        boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
-        display: 'flex',
-        flexDirection: 'column'
-      }}>
-        {/* Header */}
-        <div style={{
-          padding: '18px 24px',
-          borderBottom: '1px solid var(--border-color)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+    <div className="modal-overlay" onClick={onClose}>
+      <div
+        className="glass-panel modal-dialog"
+        style={{ maxWidth: '460px' }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Sticky Header */}
+        <div className="modal-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
             <div style={{
-              width: '36px',
-              height: '36px',
+              width: '34px',
+              height: '34px',
               borderRadius: '10px',
               background: 'rgba(6, 182, 212, 0.15)',
               border: '1px solid rgba(6, 182, 212, 0.3)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--accent-cyan)'
+              color: 'var(--accent-cyan)',
+              flexShrink: 0
             }}>
-              <LayoutDashboard style={{ width: '18px', height: '18px' }} />
+              <LayoutDashboard style={{ width: '17px', height: '17px' }} />
             </div>
-            <div>
-              <h2 style={{ fontSize: '1.15rem', fontWeight: '700', color: 'var(--text-main)' }}>
+            <div style={{ minWidth: 0 }}>
+              <h2 style={{ fontSize: '1.08rem', fontWeight: '700', color: 'var(--text-main)' }}>
                 {isRename ? 'Rename Dashboard Tab' : 'Create New Dashboard'}
               </h2>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>
+              <p style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>
                 Organize your widgets into custom views
               </p>
             </div>
           </div>
 
           <button 
+            type="button"
             onClick={onClose}
             style={{
-              background: 'transparent',
+              background: 'rgba(125,125,125,0.1)',
               border: 'none',
               color: 'var(--text-muted)',
               cursor: 'pointer',
               padding: '6px',
-              borderRadius: '6px'
+              borderRadius: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0
             }}
           >
-            <X style={{ width: '20px', height: '20px' }} />
+            <X style={{ width: '18px', height: '18px' }} />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-          
-          {/* Dashboard Name Input */}
-          <div>
-            <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-main)', marginBottom: '8px' }}>
-              Dashboard Name <span style={{ color: 'var(--accent-rose)' }}>*</span>
-            </label>
-            <input
-              type="text"
-              className="input-field"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Hotspot Sessions, User Analytics, etc."
-              required
-              autoFocus
-              style={{ width: '100%' }}
-            />
-          </div>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+          <div className="modal-body">
+            {/* Dashboard Name Input */}
+            <div>
+              <label className="label-text">
+                Dashboard Name <span style={{ color: 'var(--accent-rose)' }}>*</span>
+              </label>
+              <input
+                type="text"
+                className="input-field"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Hotspot Sessions, User Analytics..."
+                required
+                autoFocus
+              />
+            </div>
 
-          {/* Icon Selector */}
-          <div>
-            <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-main)', marginBottom: '8px' }}>
-              Tab Icon
-            </label>
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(6, 1fr)',
-              gap: '8px',
-              background: 'rgba(255, 255, 255, 0.02)',
-              padding: '10px',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--border-color)'
-            }}>
-              {AVAILABLE_TAB_ICONS.map((item) => {
-                const ItemIcon = item.icon;
-                const isSelected = icon === item.name;
+            {/* Icon Selector */}
+            <div>
+              <label className="label-text">Tab Icon</label>
+              <div
+                className="tab-icon-grid"
+                style={{
+                  background: 'rgba(255, 255, 255, 0.02)',
+                  padding: '10px',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--border-color)'
+                }}
+              >
+                {AVAILABLE_TAB_ICONS.map((item) => {
+                  const ItemIcon = item.icon;
+                  const isSelected = icon === item.name;
 
-                return (
-                  <button
-                    key={item.name}
-                    type="button"
-                    onClick={() => setIcon(item.name)}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      padding: '8px 4px',
-                      borderRadius: '8px',
-                      border: isSelected ? '1px solid var(--accent-cyan)' : '1px solid transparent',
-                      background: isSelected ? 'rgba(6, 182, 212, 0.18)' : 'rgba(255, 255, 255, 0.04)',
-                      color: isSelected ? 'var(--accent-cyan)' : 'var(--text-muted)',
-                      cursor: 'pointer',
-                      gap: '4px'
-                    }}
-                    title={item.label}
-                  >
-                    <ItemIcon style={{ width: '18px', height: '18px' }} />
-                    <span style={{ fontSize: '0.65rem' }}>{item.label}</span>
-                  </button>
-                );
-              })}
+                  return (
+                    <button
+                      key={item.name}
+                      type="button"
+                      onClick={() => setIcon(item.name)}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '8px 4px',
+                        borderRadius: '8px',
+                        border: isSelected ? '1.5px solid var(--accent-cyan)' : '1px solid transparent',
+                        background: isSelected ? 'rgba(6, 182, 212, 0.18)' : 'var(--bg-input)',
+                        color: isSelected ? 'var(--accent-cyan)' : 'var(--text-muted)',
+                        cursor: 'pointer',
+                        gap: '4px',
+                        minWidth: 0
+                      }}
+                      title={item.label}
+                    >
+                      <ItemIcon style={{ width: '18px', height: '18px' }} />
+                      <span style={{ fontSize: '0.64rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>
+                        {item.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: isRename && canDelete ? 'space-between' : 'flex-end',
-            gap: '12px',
-            marginTop: '8px',
-            flexWrap: 'wrap'
-          }}>
+          {/* Sticky Footer Actions */}
+          <div
+            className="modal-footer"
+            style={{
+              justifyContent: isRename && canDelete ? 'space-between' : 'flex-end',
+              flexWrap: 'wrap'
+            }}
+          >
             {isRename && canDelete && (
               <button
                 type="button"
@@ -236,25 +219,16 @@ export default function DashboardTabModal({
                   if (onDeleteClick) onDeleteClick(initialData);
                 }}
                 disabled={saving}
-                className="btn"
-                style={{
-                  background: 'rgba(244, 63, 94, 0.12)',
-                  border: '1px solid rgba(244, 63, 94, 0.3)',
-                  color: 'var(--accent-rose)',
-                  fontSize: '0.82rem',
-                  padding: '7px 12px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}
+                className="btn btn-danger"
+                style={{ fontSize: '0.8rem', padding: '8px 12px' }}
                 title="Delete this dashboard tab with confirmation"
               >
                 <Trash2 style={{ width: '14px', height: '14px' }} />
-                Delete Dashboard
+                Delete
               </button>
             )}
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginLeft: 'auto' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: 'auto' }}>
               <button
                 type="button"
                 onClick={onClose}
@@ -270,7 +244,7 @@ export default function DashboardTabModal({
               >
                 {saving ? (
                   <>
-                    <Loader2 style={{ width: '16px', height: '16px', animation: 'spin 1s linear infinite' }} />
+                    <Loader2 style={{ width: '15px', height: '15px', animation: 'spin 1s linear infinite' }} />
                     Saving...
                   </>
                 ) : (
